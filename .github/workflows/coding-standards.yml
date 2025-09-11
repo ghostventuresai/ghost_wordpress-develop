@@ -18,17 +18,20 @@ on:
       - '3.[89]'
       - '[4-9].[0-9]'
     paths:
-      # Any change to a PHP or JavaScript file should run checks.
-      - '**.js'
-      - '**.php'
+      # Any change to a relevant PHP or JavaScript file should run checks.
+      - 'src/**.js'
+      - 'src/**.php'
+      - '*.php' # PHP files in the root, like wp-config-sample.php.
+      - 'tests/**.php'
+      - 'tests/qunit/**.js'
       # These files configure npm. Changes could affect the outcome.
       - 'package*.json'
       - '.npmrc'
       - '.nvmrc'
       # These files configure Composer. Changes could affect the outcome.
       - 'composer.*'
-      # This file configures JSHint. Changes could affect the outcome.
-      - '.jshintrc'
+      # These files configures JSHint. Changes could affect the outcome.
+      - '**.jshintrc'
       # This file configures PHPCS. Changes could affect the outcome.
       - 'phpcs.xml.dist'
       # Confirm any changes to relevant workflow files.

@@ -18,10 +18,12 @@ on:
       - '5.[3-9]'
       - '[6-9].[0-9]'
     paths:
-      # Any change to a PHP, CSS, or JavaScript file should run checks.
-      - '**.css'
-      - '**.js'
-      - '**.php'
+      # Any change to a source PHP, CSS, JavaScript, or JSON file should run checks.
+      - 'src/**.css'
+      - 'src/**.js'
+      - 'src/**.json'
+      - 'src/**.php'
+      - '*.php' # PHP files in the root, like wp-config-sample.php.
       # These files configure npm and the task runner. Changes could affect the outcome.
       - 'package*.json'
       - '.npmrc'
@@ -31,7 +33,7 @@ on:
       - 'tools/webpack/**'
       # These files configure Composer. Changes could affect the outcome.
       - 'composer.*'
-      # This files affect the e2e tests. Changes could affect the outcome.
+      # These files affect the e2e tests. Changes could affect the outcome.
       - 'tests/e2e/**'
       # Confirm any changes to relevant workflow files.
       - '.github/workflows/end-to-end-tests.yml'
