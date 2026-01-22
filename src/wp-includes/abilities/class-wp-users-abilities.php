@@ -262,7 +262,7 @@ class WP_Users_Abilities {
 	 */
 	public static function execute_get_user( array $input = array() ) {
 		$input                = is_array( $input ) ? $input : array();
-		$include_capabilities = ! empty( $input['include_capabilities'] ) && ( $input['include_capabilities'] === true || $input['include_capabilities'] === 'true' );
+		$include_capabilities = ! empty( $input['include_capabilities'] ) && ( true === $input['include_capabilities'] || 'true' === $input['include_capabilities'] );
 
 		$user = self::find_user( $input );
 
