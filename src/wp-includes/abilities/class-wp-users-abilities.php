@@ -198,7 +198,7 @@ class WP_Users_Abilities {
 	 */
 	public static function execute_get_current_user( array $input = array() ): array {
 		$input                = is_array( $input ) ? $input : array();
-		$include_capabilities = ! empty( $input['include_capabilities'] );
+		$include_capabilities = ! empty( $input['include_capabilities'] ) && ( $input['include_capabilities'] === true || $input['include_capabilities'] === 'true' );
 
 		$user = wp_get_current_user();
 
