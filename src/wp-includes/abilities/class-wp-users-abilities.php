@@ -82,11 +82,6 @@ class WP_Users_Abilities {
 					'description' => __( 'Whether to include the user capabilities in the response.' ),
 					'default'     => false,
 				),
-				'include_meta'         => array(
-					'type'        => 'boolean',
-					'description' => __( 'Whether to include user meta fields in the response.' ),
-					'default'     => false,
-				),
 			),
 			'additionalProperties' => false,
 			'default'              => array(),
@@ -188,10 +183,6 @@ class WP_Users_Abilities {
 					'type'        => 'object',
 					'description' => __( 'All capabilities assigned to the user. Only included if include_capabilities is true.' ),
 				),
-				'meta'            => array(
-					'type'        => 'object',
-					'description' => __( 'User meta fields. Only included if include_meta is true.' ),
-				),
 			),
 			'additionalProperties' => false,
 		);
@@ -207,8 +198,7 @@ class WP_Users_Abilities {
 	 */
 	public static function execute_get_current_user( array $input = array() ): array {
 		$input                = is_array( $input ) ? $input : array();
-		$include_capabilities = ! empty( $input['include_capabilities'] ) && ( $input['include_capabilities'] === true || $input['include_capabilities'] === 'true' );
-		$include_meta         = ! empty( $input['include_meta'] ) && ( $input['include_meta'] === true || $input['include_meta'] === 'true' );
+		$include_capabilities = ! empty( $input['include_capabilities'] );
 
 		$user = wp_get_current_user();
 
@@ -234,38 +224,6 @@ class WP_Users_Abilities {
 			$result['capabilities'] = (object) $user->allcaps;
 		}
 
-		if ( $include_meta ) {
-			$result['meta'] = self::get_user_meta_for_response( $user->ID );
-		}
-
 		return $result;
-	}
-
-	/**
-	 * Gets user meta fields for the response.
-	 *
-	 * @since 6.9.0
-	 *
-	 * @param int $user_id The user ID.
-	 * @return array<string, mixed> The user meta.
-	 */
-	private static function get_user_meta_for_response( int $user_id ): array {
-		$meta           = get_user_meta( $user_id );
-		$processed_meta = array();
-
-		foreach ( $meta as $key => $values ) {
-			// Skip private meta keys (prefixed with underscore).
-			if ( str_starts_with( $key, '_' ) ) {
-				continue;
-			}
-
-			if ( count( $values ) === 1 ) {
-				$processed_meta[ $key ] = maybe_unserialize( $values[0] );
-			} else {
-				$processed_meta[ $key ] = array_map( 'maybe_unserialize', $values );
-			}
-		}
-
-		return $processed_meta;
 	}
 }
