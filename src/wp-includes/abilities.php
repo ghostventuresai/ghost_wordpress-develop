@@ -258,4 +258,5 @@ function wp_register_core_abilities(): void {
 			),
 		)
 	);
+	WP_Users_Abilities::register();
 }
