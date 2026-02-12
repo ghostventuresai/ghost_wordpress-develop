@@ -7,7 +7,7 @@
  *
  * @package WordPress
  * @subpackage Abilities_API
- * @since 6.9.0
+ * @since 7.0.0
  *
  * @internal This class is not part of the public API.
  * @access private
@@ -18,7 +18,7 @@ declare( strict_types=1 );
 /**
  * Registers core user abilities.
  *
- * @since 6.9.0
+ * @since 7.0.0
  * @access private
  */
 class WP_Users_Abilities {
@@ -26,7 +26,7 @@ class WP_Users_Abilities {
 	/**
 	 * Registers all user-related abilities.
 	 *
-	 * @since 6.9.0
+	 * @since 7.0.0
 	 *
 	 * @return void
 	 */
@@ -37,7 +37,7 @@ class WP_Users_Abilities {
 	/**
 	 * Registers the core/get-user ability.
 	 *
-	 * @since 6.9.0
+	 * @since 7.0.0
 	 *
 	 * @return void
 	 */
@@ -67,7 +67,7 @@ class WP_Users_Abilities {
 	/**
 	 * Gets the input schema for the get-user ability.
 	 *
-	 * @since 6.9.0
+	 * @since 7.0.0
 	 *
 	 * @return array<string, mixed> The input schema.
 	 */
@@ -105,7 +105,7 @@ class WP_Users_Abilities {
 	/**
 	 * Gets the output schema for the get-user ability.
 	 *
-	 * @since 6.9.0
+	 * @since 7.0.0
 	 *
 	 * @return array<string, mixed> The output schema.
 	 */
@@ -205,7 +205,7 @@ class WP_Users_Abilities {
 	/**
 	 * Finds a user by id, username, or email from input parameters.
 	 *
-	 * @since 6.9.0
+	 * @since 7.0.0
 	 *
 	 * @param array<string, mixed> $input The input parameters.
 	 * @return WP_User|false The user object if found, false otherwise.
@@ -229,7 +229,7 @@ class WP_Users_Abilities {
 	/**
 	 * Permission callback for the get-user ability.
 	 *
-	 * @since 6.9.0
+	 * @since 7.0.0
 	 *
 	 * @param array<string, mixed> $input The input parameters.
 	 * @return bool Whether the user has permission.
@@ -255,7 +255,7 @@ class WP_Users_Abilities {
 	/**
 	 * Executes the get-user ability.
 	 *
-	 * @since 6.9.0
+	 * @since 7.0.0
 	 *
 	 * @param array<string, mixed> $input The input parameters.
 	 * @return array<string, mixed>|WP_Error The user data or error.
