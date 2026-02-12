@@ -211,7 +211,7 @@ class WP_Users_Abilities {
 	 * @return WP_User|false The user object if found, false otherwise.
 	 */
 	private static function find_user( array $input ) {
-		if ( ! empty( $input['id'] ) ) {
+		if ( ! empty( $input['id'] ) && $input['id'] > 0 ) {
 			return get_user_by( 'ID', (int) $input['id'] );
 		}
 
