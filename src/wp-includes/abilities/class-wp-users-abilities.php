@@ -88,10 +88,11 @@ class WP_Users_Abilities {
 					'type'        => 'string',
 					'description' => __( 'User login name.' ),
 				),
-				'email'                => array(
-					'type'        => 'string',
-					'description' => __( 'User email address.' ),
-				),
+					'email'                => array(
+						'type'        => 'string',
+						'format'      => 'email',
+						'description' => __( 'User email address.' ),
+					),
 				'include_capabilities' => array(
 					'type'        => 'boolean',
 					'description' => __( 'Whether to include the user capabilities in the response.' ),
@@ -110,6 +111,26 @@ class WP_Users_Abilities {
 	 * @return array<string, mixed> The output schema.
 	 */
 	private static function get_user_output_schema(): array {
+		$avatar_urls_schema = array(
+			'type'        => 'object',
+			'description' => __( 'Avatar URLs for the user.' ),
+		);
+
+		if ( get_option( 'show_avatars' ) ) {
+			$avatar_properties = array();
+
+			foreach ( rest_get_avatar_sizes() as $size ) {
+				$avatar_properties[ $size ] = array(
+					/* translators: %d: Avatar image size in pixels. */
+					'description' => sprintf( __( 'Avatar URL with image size of %d pixels.' ), $size ),
+					'type'        => 'string',
+					'format'      => 'uri',
+				);
+			}
+
+			$avatar_urls_schema['properties'] = $avatar_properties;
+		}
+
 		return array(
 			'type'                 => 'object',
 			'required'             => array(
@@ -129,21 +150,22 @@ class WP_Users_Abilities {
 				'locale',
 				'avatar_urls',
 			),
-			'properties'           => array(
-				'id'              => array(
-					'type'        => 'integer',
-					'description' => __( 'Unique identifier for the user.' ),
-				),
-				'username'        => array(
-					'type'        => 'string',
-					'description' => __( 'Login name for the user.' ),
-				),
-				'email'           => array(
-					'type'        => 'string',
-					'description' => __( 'The email address for the user.' ),
-				),
-				'display_name'    => array(
-					'type'        => 'string',
+				'properties'           => array(
+					'id'              => array(
+						'type'        => 'integer',
+						'description' => __( 'Unique identifier for the user.' ),
+					),
+					'username'        => array(
+						'type'        => 'string',
+						'description' => __( 'Login name for the user.' ),
+					),
+					'email'           => array(
+						'type'        => 'string',
+						'format'      => 'email',
+						'description' => __( 'The email address for the user.' ),
+					),
+					'display_name'    => array(
+						'type'        => 'string',
 					'description' => __( 'Display name for the user.' ),
 				),
 				'first_name'      => array(
@@ -162,40 +184,41 @@ class WP_Users_Abilities {
 					'type'        => 'string',
 					'description' => __( 'Description of the user.' ),
 				),
-				'url'             => array(
-					'type'        => 'string',
-					'description' => __( 'URL of the user.' ),
-				),
-				'link'            => array(
-					'type'        => 'string',
-					'description' => __( 'Author URL of the user.' ),
-				),
-				'slug'            => array(
-					'type'        => 'string',
-					'description' => __( 'An alphanumeric identifier for the user.' ),
-				),
-				'registered_date' => array(
-					'type'        => 'string',
-					'description' => __( 'Registration date for the user in ISO 8601 format.' ),
-				),
-				'roles'           => array(
-					'type'        => 'array',
+					'url'             => array(
+						'type'        => 'string',
+						'format'      => 'uri',
+						'description' => __( 'URL of the user.' ),
+					),
+					'link'            => array(
+						'type'        => 'string',
+						'format'      => 'uri',
+						'description' => __( 'Author URL of the user.' ),
+					),
+					'slug'            => array(
+						'type'        => 'string',
+						'description' => __( 'An alphanumeric identifier for the user.' ),
+					),
+					'registered_date' => array(
+						'type'        => 'string',
+						'format'      => 'date-time',
+						'description' => __( 'Registration date for the user in ISO 8601 format.' ),
+					),
+					'roles'           => array(
+						'type'        => 'array',
 					'description' => __( 'Roles assigned to the user.' ),
 					'items'       => array(
 						'type' => 'string',
 					),
 				),
-				'locale'          => array(
-					'type'        => 'string',
-					'description' => __( 'Locale for the user.' ),
-				),
-				'avatar_urls'     => array(
-					'type'        => 'object',
-					'description' => __( 'Avatar URLs for the user at various sizes.' ),
-				),
-				'capabilities'    => array(
-					'type'        => 'object',
-					'description' => __( 'All capabilities assigned to the user. Only included if include_capabilities is true.' ),
+					'locale'          => array(
+						'type'        => 'string',
+						'enum'        => array_merge( array( '', 'en_US' ), get_available_languages() ),
+						'description' => __( 'Locale for the user.' ),
+					),
+					'avatar_urls'     => $avatar_urls_schema,
+					'capabilities'    => array(
+						'type'        => 'object',
+						'description' => __( 'All capabilities assigned to the user. Only included if include_capabilities is true.' ),
 				),
 			),
 			'additionalProperties' => false,
