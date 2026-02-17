@@ -263,16 +263,20 @@ class WP_Users_Abilities {
 			return false;
 		}
 
-		$user           = self::find_user( $input );
-		$target_user_id = $user ? $user->ID : 0;
+		$user = self::find_user( $input );
+
+		// Allow privileged users to query unknown targets and receive not-found responses.
+		if ( ! $user || ! $user->exists() ) {
+			return current_user_can( 'edit_users' );
+		}
 
 		// Users can view their own profile.
-		if ( get_current_user_id() === $target_user_id ) {
+		if ( get_current_user_id() === $user->ID ) {
 			return true;
 		}
 
-		// Otherwise require list_users capability.
-		return current_user_can( 'list_users' );
+		// Otherwise require permission to edit the specific target user.
+		return current_user_can( 'edit_user', $user->ID );
 	}
 
 	/**
