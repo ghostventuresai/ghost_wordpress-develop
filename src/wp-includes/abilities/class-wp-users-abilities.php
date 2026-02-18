@@ -131,81 +131,81 @@ class WP_Users_Abilities {
 			$avatar_urls_schema['properties'] = $avatar_properties;
 		}
 
-			return array(
-				'type'                 => 'object',
+		return array(
+			'type'                 => 'object',
 			'required'             => array(
 				'id',
 				'username',
 			),
-				'properties'           => array(
-					'id'              => array(
-						'type'        => 'integer',
-						'description' => __( 'Unique identifier for the user.' ),
-					),
-					'username'        => array(
-						'type'        => 'string',
-						'description' => __( 'Login name for the user.' ),
-					),
-					'email'           => array(
-						'type'        => 'string',
-						'format'      => 'email',
-						'description' => __( 'The email address for the user.' ),
-					),
-					'display_name'    => array(
-						'type'        => 'string',
-					'description' => __( 'Display name for the user.' ),
-				),
-				'first_name'      => array(
-					'type'        => 'string',
-					'description' => __( 'First name for the user.' ),
-				),
-				'last_name'       => array(
-					'type'        => 'string',
-					'description' => __( 'Last name for the user.' ),
-				),
-				'nickname'        => array(
-					'type'        => 'string',
-					'description' => __( 'The nickname for the user.' ),
+			'properties'           => array(
+				'avatar_urls'     => $avatar_urls_schema,
+				'capabilities'    => array(
+					'type'        => 'object',
+					'description' => __( 'All capabilities assigned to the user. Only included if include_capabilities is true.' ),
 				),
 				'description'     => array(
 					'type'        => 'string',
 					'description' => __( 'Description of the user.' ),
 				),
-					'url'             => array(
-						'type'        => 'string',
-						'format'      => 'uri',
-						'description' => __( 'URL of the user.' ),
-					),
-					'link'            => array(
-						'type'        => 'string',
-						'format'      => 'uri',
-						'description' => __( 'Author URL of the user.' ),
-					),
-					'slug'            => array(
-						'type'        => 'string',
-						'description' => __( 'An alphanumeric identifier for the user.' ),
-					),
-					'registered_date' => array(
-						'type'        => 'string',
-						'format'      => 'date-time',
-						'description' => __( 'Registration date for the user in ISO 8601 format.' ),
-					),
-					'roles'           => array(
-						'type'        => 'array',
+				'display_name'    => array(
+					'type'        => 'string',
+					'description' => __( 'Display name for the user.' ),
+				),
+				'email'           => array(
+					'type'        => 'string',
+					'format'      => 'email',
+					'description' => __( 'The email address for the user.' ),
+				),
+				'first_name'      => array(
+					'type'        => 'string',
+					'description' => __( 'First name for the user.' ),
+				),
+				'id'              => array(
+					'type'        => 'integer',
+					'description' => __( 'Unique identifier for the user.' ),
+				),
+				'last_name'       => array(
+					'type'        => 'string',
+					'description' => __( 'Last name for the user.' ),
+				),
+				'link'            => array(
+					'type'        => 'string',
+					'format'      => 'uri',
+					'description' => __( 'Author URL of the user.' ),
+				),
+				'locale'          => array(
+					'type'        => 'string',
+					'enum'        => array_merge( array( '', 'en_US' ), get_available_languages() ),
+					'description' => __( 'Locale for the user.' ),
+				),
+				'nickname'        => array(
+					'type'        => 'string',
+					'description' => __( 'The nickname for the user.' ),
+				),
+				'registered_date' => array(
+					'type'        => 'string',
+					'format'      => 'date-time',
+					'description' => __( 'Registration date for the user in ISO 8601 format.' ),
+				),
+				'roles'           => array(
+					'type'        => 'array',
 					'description' => __( 'Roles assigned to the user.' ),
 					'items'       => array(
 						'type' => 'string',
 					),
 				),
-					'locale'          => array(
-						'type'        => 'string',
-						'enum'        => array_merge( array( '', 'en_US' ), get_available_languages() ),
-						'description' => __( 'Locale for the user.' ),
-					),
-					'avatar_urls'     => $avatar_urls_schema,
-					'capabilities'    => array(
-						'type'        => 'object',
-						'description' => __( 'All capabilities assigned to the user. Only included if include_capabilities is true.' ),
+				'slug'            => array(
+					'type'        => 'string',
+					'description' => __( 'An alphanumeric identifier for the user.' ),
+				),
+				'url'             => array(
+					'type'        => 'string',
+					'format'      => 'uri',
+					'description' => __( 'URL of the user.' ),
+				),
+				'username'        => array(
+					'type'        => 'string',
+					'description' => __( 'Login name for the user.' ),
 				),
 			),
 			'additionalProperties' => false,
