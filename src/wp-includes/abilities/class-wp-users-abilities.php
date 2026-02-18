@@ -161,12 +161,12 @@ class WP_Users_Abilities {
 				'id',
 				'username',
 			),
-				'properties'           => array(
-					'avatar_urls'     => $avatar_urls_schema,
-					'capabilities'    => array(
-						'type'        => 'object',
-						'description' => __( 'All capabilities assigned to the user. Only included if include_capabilities is true and the current user can view them.' ),
-					),
+			'properties'           => array(
+				'avatar_urls'     => $avatar_urls_schema,
+				'capabilities'    => array(
+					'type'        => 'object',
+					'description' => __( 'All capabilities assigned to the user. Only included if include_capabilities is true and the current user can view them.' ),
+				),
 				'description'     => array(
 					'type'        => 'string',
 					'description' => __( 'Description of the user.' ),
@@ -211,13 +211,13 @@ class WP_Users_Abilities {
 					'format'      => 'date-time',
 					'description' => __( 'Registration date for the user in ISO 8601 format.' ),
 				),
-					'roles'           => array(
-						'type'        => 'array',
-						'description' => __( 'Roles assigned to the user when the current user can view them.' ),
-						'items'       => array(
-							'type' => 'string',
-						),
+				'roles'           => array(
+					'type'        => 'array',
+					'description' => __( 'Roles assigned to the user when the current user can view them.' ),
+					'items'       => array(
+						'type' => 'string',
 					),
+				),
 				'slug'            => array(
 					'type'        => 'string',
 					'description' => __( 'An alphanumeric identifier for the user.' ),
@@ -234,6 +234,44 @@ class WP_Users_Abilities {
 			),
 			'additionalProperties' => false,
 		);
+	}
+
+	/**
+	 * Normalizes capabilities into an object with boolean values.
+	 *
+	 * @since 7.0.0
+	 *
+	 * @param mixed $capabilities Capabilities map.
+	 * @return object Normalized capabilities.
+	 */
+	private static function normalize_capabilities( $capabilities ): object {
+		$normalized = array();
+
+		foreach ( (array) $capabilities as $capability => $granted ) {
+			$normalized[ (string) $capability ] = rest_sanitize_boolean( $granted );
+		}
+
+		return (object) $normalized;
+	}
+
+	/**
+	 * Normalizes a list of values into an array of strings.
+	 *
+	 * @since 7.0.0
+	 *
+	 * @param mixed $values Values to normalize.
+	 * @return array<int, string> Normalized string list.
+	 */
+	private static function normalize_string_list( $values ): array {
+		$normalized = array();
+
+		foreach ( (array) $values as $value ) {
+			if ( null === $value || is_scalar( $value ) || ( is_object( $value ) && is_callable( array( $value, '__toString' ) ) ) ) {
+				$normalized[] = (string) $value;
+			}
+		}
+
+		return $normalized;
 	}
 
 	/**
@@ -300,7 +338,7 @@ class WP_Users_Abilities {
 	 */
 	public static function execute_get_user( array $input = array() ) {
 		$input                = is_array( $input ) ? $input : array();
-		$include_capabilities = ! empty( $input['include_capabilities'] ) && ( true === $input['include_capabilities'] || 'true' === $input['include_capabilities'] );
+		$include_capabilities = array_key_exists( 'include_capabilities', $input ) ? rest_sanitize_boolean( $input['include_capabilities'] ) : false;
 
 		$user = self::find_user( $input );
 
@@ -308,34 +346,39 @@ class WP_Users_Abilities {
 			return new WP_Error( 'user_not_found', __( 'User not found.' ), array( 'status' => 404 ) );
 		}
 
+		$user_id                        = (int) $user->ID;
 		$can_view_sensitive_user_fields = self::can_view_sensitive_user_fields( $user );
 
 		$result = array(
-			'id'           => $user->ID,
-			'display_name' => $user->display_name,
-			'description'  => $user->description,
-			'url'          => $user->user_url,
-			'link'         => get_author_posts_url( $user->ID, $user->user_nicename ),
-			'slug'         => $user->user_nicename,
+			'id'           => $user_id,
+			'display_name' => (string) $user->display_name,
+			'description'  => (string) $user->description,
+			'url'          => (string) $user->user_url,
+			'link'         => (string) get_author_posts_url( $user_id, $user->user_nicename ),
+			'slug'         => (string) $user->user_nicename,
 			'avatar_urls'  => rest_get_avatar_urls( $user ),
 		);
 
 		if ( $can_view_sensitive_user_fields ) {
-			$result['username']        = $user->user_login;
-			$result['email']           = $user->user_email;
-			$result['first_name']      = $user->first_name;
-			$result['last_name']       = $user->last_name;
-			$result['nickname']        = $user->nickname;
-			$result['registered_date'] = gmdate( 'c', strtotime( $user->user_registered ) );
-			$result['locale']          = get_user_locale( $user );
+			$result['username']   = (string) $user->user_login;
+			$result['email']      = (string) $user->user_email;
+			$result['first_name'] = (string) $user->first_name;
+			$result['last_name']  = (string) $user->last_name;
+			$result['nickname']   = (string) $user->nickname;
+			$result['locale']     = (string) get_user_locale( $user );
+
+			$registered_timestamp = strtotime( (string) $user->user_registered );
+			if ( false !== $registered_timestamp ) {
+				$result['registered_date'] = gmdate( 'c', $registered_timestamp );
+			}
 		}
 
 		if ( self::can_view_user_roles( $user ) ) {
-			$result['roles'] = array_values( $user->roles );
+			$result['roles'] = self::normalize_string_list( $user->roles );
 		}
 
 		if ( $include_capabilities && $can_view_sensitive_user_fields ) {
-			$result['capabilities'] = (object) $user->allcaps;
+			$result['capabilities'] = self::normalize_capabilities( $user->allcaps );
 		}
 
 		return $result;

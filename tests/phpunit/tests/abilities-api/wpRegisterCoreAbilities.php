@@ -155,6 +155,108 @@ class Tests_Abilities_API_WpRegisterCoreAbilities extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Tests boolean-like include_capabilities values for the get-user ability.
+	 * @ticket 64146
+	 */
+	public function test_core_get_user_include_capabilities_accepts_boolean_like_values(): void {
+		$user_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+
+		wp_set_current_user( $user_id );
+
+		$ability = wp_get_ability( 'core/get-user' );
+
+		$result = $ability->execute(
+			array(
+				'id'                   => $user_id,
+				'include_capabilities' => '1',
+			)
+		);
+		$this->assertIsArray( $result );
+		$this->assertArrayHasKey( 'capabilities', $result );
+
+		$result = $ability->execute(
+			array(
+				'id'                   => $user_id,
+				'include_capabilities' => 1,
+			)
+		);
+		$this->assertIsArray( $result );
+		$this->assertArrayHasKey( 'capabilities', $result );
+
+		$result = $ability->execute(
+			array(
+				'id'                   => $user_id,
+				'include_capabilities' => '0',
+			)
+		);
+		$this->assertIsArray( $result );
+		$this->assertArrayNotHasKey( 'capabilities', $result );
+	}
+
+	/**
+	 * Tests get-user output is normalized to the declared schema types.
+	 * @ticket 64146
+	 */
+	public function test_core_get_user_output_is_normalized_to_schema_types(): void {
+		$user_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+
+		wp_set_current_user( $user_id );
+
+		$ability = wp_get_ability( 'core/get-user' );
+
+		$capability_filter = static function ( $allcaps, $caps, $args, $user ) use ( $user_id ) {
+			if ( $user_id === (int) $user->ID ) {
+				$allcaps['custom_capability_flag'] = '1';
+			}
+
+			return $allcaps;
+		};
+		add_filter( 'user_has_cap', $capability_filter, 10, 4 );
+
+		try {
+			$result = $ability->execute(
+				array(
+					'id'                   => $user_id,
+					'include_capabilities' => 1,
+				)
+			);
+		} finally {
+			remove_filter( 'user_has_cap', $capability_filter, 10 );
+		}
+
+		$this->assertIsArray( $result );
+		$this->assertIsInt( $result['id'] );
+		$this->assertIsString( $result['display_name'] );
+		$this->assertIsString( $result['description'] );
+		$this->assertIsString( $result['url'] );
+		$this->assertIsString( $result['link'] );
+		$this->assertIsString( $result['slug'] );
+		$this->assertIsString( $result['username'] );
+		$this->assertIsString( $result['email'] );
+		$this->assertIsString( $result['first_name'] );
+		$this->assertIsString( $result['last_name'] );
+		$this->assertIsString( $result['nickname'] );
+		$this->assertIsString( $result['locale'] );
+		$this->assertIsString( $result['registered_date'] );
+		$this->assertNotFalse( rest_parse_date( $result['registered_date'] ) );
+
+		$this->assertIsArray( $result['roles'] );
+		foreach ( $result['roles'] as $role ) {
+			$this->assertIsString( $role );
+		}
+
+		$this->assertIsArray( $result['avatar_urls'] );
+		foreach ( $result['avatar_urls'] as $avatar_url ) {
+			$this->assertIsString( $avatar_url );
+		}
+
+		$this->assertIsObject( $result['capabilities'] );
+		$this->assertObjectHasProperty( 'custom_capability_flag', $result['capabilities'] );
+		$this->assertIsBool( $result['capabilities']->custom_capability_flag );
+		$this->assertTrue( $result['capabilities']->custom_capability_flag );
+	}
+
+	/**
 	 * Tests executing the environment info ability.
 	 * @ticket 64146
 	 */
