@@ -131,24 +131,11 @@ class WP_Users_Abilities {
 			$avatar_urls_schema['properties'] = $avatar_properties;
 		}
 
-		return array(
-			'type'                 => 'object',
+			return array(
+				'type'                 => 'object',
 			'required'             => array(
 				'id',
 				'username',
-				'email',
-				'display_name',
-				'first_name',
-				'last_name',
-				'nickname',
-				'description',
-				'url',
-				'link',
-				'slug',
-				'registered_date',
-				'roles',
-				'locale',
-				'avatar_urls',
 			),
 				'properties'           => array(
 					'id'              => array(
