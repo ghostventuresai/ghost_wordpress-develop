@@ -80,23 +80,18 @@ class WP_Users_Abilities {
 				array( 'required' => array( 'email' ) ),
 			),
 			'properties'           => array(
-				'id'                   => array(
-					'type'        => 'integer',
-					'description' => __( 'User ID.' ),
-				),
-				'username'             => array(
-					'type'        => 'string',
-					'description' => __( 'User login name.' ),
-				),
-				'email'                => array(
+				'email'    => array(
 					'type'        => 'string',
 					'format'      => 'email',
 					'description' => __( 'User email address.' ),
 				),
-				'include_capabilities' => array(
-					'type'        => 'boolean',
-					'description' => __( 'Whether to include the user capabilities in the response.' ),
-					'default'     => false,
+				'id'       => array(
+					'type'        => 'integer',
+					'description' => __( 'User ID.' ),
+				),
+				'username' => array(
+					'type'        => 'string',
+					'description' => __( 'User login name.' ),
 				),
 			),
 			'additionalProperties' => false,
@@ -163,10 +158,6 @@ class WP_Users_Abilities {
 			),
 			'properties'           => array(
 				'avatar_urls'     => $avatar_urls_schema,
-				'capabilities'    => array(
-					'type'        => 'object',
-					'description' => __( 'All capabilities assigned to the user. Only included if include_capabilities is true and the current user can view them.' ),
-				),
 				'description'     => array(
 					'type'        => 'string',
 					'description' => __( 'Description of the user.' ),
@@ -234,24 +225,6 @@ class WP_Users_Abilities {
 			),
 			'additionalProperties' => false,
 		);
-	}
-
-	/**
-	 * Normalizes capabilities into an object with boolean values.
-	 *
-	 * @since 7.0.0
-	 *
-	 * @param mixed $capabilities Capabilities map.
-	 * @return object Normalized capabilities.
-	 */
-	private static function normalize_capabilities( $capabilities ): object {
-		$normalized = array();
-
-		foreach ( (array) $capabilities as $capability => $granted ) {
-			$normalized[ (string) $capability ] = rest_sanitize_boolean( $granted );
-		}
-
-		return (object) $normalized;
 	}
 
 	/**
@@ -337,8 +310,7 @@ class WP_Users_Abilities {
 	 * @return array<string, mixed>|WP_Error The user data or error.
 	 */
 	public static function execute_get_user( array $input = array() ) {
-		$input                = is_array( $input ) ? $input : array();
-		$include_capabilities = array_key_exists( 'include_capabilities', $input ) ? rest_sanitize_boolean( $input['include_capabilities'] ) : false;
+		$input = is_array( $input ) ? $input : array();
 
 		$user = self::find_user( $input );
 
@@ -375,10 +347,6 @@ class WP_Users_Abilities {
 
 		if ( self::can_view_user_roles( $user ) ) {
 			$result['roles'] = self::normalize_string_list( $user->roles );
-		}
-
-		if ( $include_capabilities && $can_view_sensitive_user_fields ) {
-			$result['capabilities'] = self::normalize_capabilities( $user->allcaps );
 		}
 
 		return $result;

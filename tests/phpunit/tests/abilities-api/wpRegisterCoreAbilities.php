@@ -155,45 +155,6 @@ class Tests_Abilities_API_WpRegisterCoreAbilities extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Tests boolean-like include_capabilities values for the get-user ability.
-	 * @ticket 64146
-	 */
-	public function test_core_get_user_include_capabilities_accepts_boolean_like_values(): void {
-		$user_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
-
-		wp_set_current_user( $user_id );
-
-		$ability = wp_get_ability( 'core/get-user' );
-
-		$result = $ability->execute(
-			array(
-				'id'                   => $user_id,
-				'include_capabilities' => '1',
-			)
-		);
-		$this->assertIsArray( $result );
-		$this->assertArrayHasKey( 'capabilities', $result );
-
-		$result = $ability->execute(
-			array(
-				'id'                   => $user_id,
-				'include_capabilities' => 1,
-			)
-		);
-		$this->assertIsArray( $result );
-		$this->assertArrayHasKey( 'capabilities', $result );
-
-		$result = $ability->execute(
-			array(
-				'id'                   => $user_id,
-				'include_capabilities' => '0',
-			)
-		);
-		$this->assertIsArray( $result );
-		$this->assertArrayNotHasKey( 'capabilities', $result );
-	}
-
-	/**
 	 * Tests get-user output is normalized to the declared schema types.
 	 * @ticket 64146
 	 */
@@ -202,23 +163,11 @@ class Tests_Abilities_API_WpRegisterCoreAbilities extends WP_UnitTestCase {
 
 		wp_set_current_user( $user_id );
 
-		$ability        = wp_get_ability( 'core/get-user' );
-		$capability_key = $GLOBALS['wpdb']->get_blog_prefix() . 'capabilities';
-		update_user_meta(
-			$user_id,
-			$capability_key,
-			array(
-				'subscriber'                 => true,
-				'custom_capability_flag'     => '1',
-				'custom_capability_disabled' => '0',
-			)
-		);
-		clean_user_cache( $user_id );
+		$ability = wp_get_ability( 'core/get-user' );
 
 		$result = $ability->execute(
 			array(
-				'id'                   => $user_id,
-				'include_capabilities' => 1,
+				'id' => $user_id,
 			)
 		);
 
@@ -247,14 +196,6 @@ class Tests_Abilities_API_WpRegisterCoreAbilities extends WP_UnitTestCase {
 		foreach ( $result['avatar_urls'] as $avatar_url ) {
 			$this->assertIsString( $avatar_url );
 		}
-
-		$this->assertIsObject( $result['capabilities'] );
-		$this->assertObjectHasProperty( 'custom_capability_flag', $result['capabilities'] );
-		$this->assertObjectHasProperty( 'custom_capability_disabled', $result['capabilities'] );
-		$this->assertIsBool( $result['capabilities']->custom_capability_flag );
-		$this->assertIsBool( $result['capabilities']->custom_capability_disabled );
-		$this->assertTrue( $result['capabilities']->custom_capability_flag );
-		$this->assertFalse( $result['capabilities']->custom_capability_disabled );
 	}
 
 	/**
