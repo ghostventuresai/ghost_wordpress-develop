@@ -202,27 +202,25 @@ class Tests_Abilities_API_WpRegisterCoreAbilities extends WP_UnitTestCase {
 
 		wp_set_current_user( $user_id );
 
-		$ability = wp_get_ability( 'core/get-user' );
+		$ability        = wp_get_ability( 'core/get-user' );
+		$capability_key = $GLOBALS['wpdb']->get_blog_prefix() . 'capabilities';
+		update_user_meta(
+			$user_id,
+			$capability_key,
+			array(
+				'subscriber'                 => true,
+				'custom_capability_flag'     => '1',
+				'custom_capability_disabled' => '0',
+			)
+		);
+		clean_user_cache( $user_id );
 
-		$capability_filter = static function ( $allcaps, $caps, $args, $user ) use ( $user_id ) {
-			if ( $user_id === (int) $user->ID ) {
-				$allcaps['custom_capability_flag'] = '1';
-			}
-
-			return $allcaps;
-		};
-		add_filter( 'user_has_cap', $capability_filter, 10, 4 );
-
-		try {
-			$result = $ability->execute(
-				array(
-					'id'                   => $user_id,
-					'include_capabilities' => 1,
-				)
-			);
-		} finally {
-			remove_filter( 'user_has_cap', $capability_filter, 10 );
-		}
+		$result = $ability->execute(
+			array(
+				'id'                   => $user_id,
+				'include_capabilities' => 1,
+			)
+		);
 
 		$this->assertIsArray( $result );
 		$this->assertIsInt( $result['id'] );
@@ -252,8 +250,11 @@ class Tests_Abilities_API_WpRegisterCoreAbilities extends WP_UnitTestCase {
 
 		$this->assertIsObject( $result['capabilities'] );
 		$this->assertObjectHasProperty( 'custom_capability_flag', $result['capabilities'] );
+		$this->assertObjectHasProperty( 'custom_capability_disabled', $result['capabilities'] );
 		$this->assertIsBool( $result['capabilities']->custom_capability_flag );
+		$this->assertIsBool( $result['capabilities']->custom_capability_disabled );
 		$this->assertTrue( $result['capabilities']->custom_capability_flag );
+		$this->assertFalse( $result['capabilities']->custom_capability_disabled );
 	}
 
 	/**
