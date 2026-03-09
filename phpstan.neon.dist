@@ -14,7 +14,7 @@ includes:
 
 parameters:
 	# https://phpstan.org/user-guide/rule-levels
-	level: 0
+	level: 4
 	reportUnmatchedIgnoredErrors: true
 
 	ignoreErrors:
@@ -34,3 +34,12 @@ parameters:
 			identifier: function.inner
 			path: src/wp-includes/canonical.php
 			count: 1
+
+		# Level 1:
+		- # These are too noisy at the moment.
+			message: '#Variable \$[a-zA-Z0-9_]+ might not be defined\.#'
+
+		# Level 2:
+		- # Default values for callable-strings are often empty strings instead of null in WordPress.
+			message: '#^Default value of the parameter \#\d+ \$\w+ \(''''\) of (function|method) (\w+::)?\w+\(\) is incompatible with type callable\(\): mixed\.$#'
+			identifier: parameter.defaultValue
