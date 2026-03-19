@@ -6475,11 +6475,16 @@ function wp_get_chromium_major_version(): ?int {
 }
 
 /**
- * Enables cross-origin isolation in the block editor.
+ * Enables cross-origin isolation on admin pages.
  *
  * Required for enabling SharedArrayBuffer for WebAssembly-based
  * media processing in the editor. Uses Document-Isolation-Policy
  * on supported browsers (Chromium 137+).
+ *
+ * Applied to all admin pages so that navigations between editor pages
+ * and other admin screens (site editor, template operations, pattern
+ * editing) remain in the same agent cluster, preserving cross-window
+ * communication.
  *
  * Skips setup when a third-party page builder overrides the block
  * editor via a custom `action` query parameter, as DIP would block
@@ -6492,13 +6497,8 @@ function wp_set_up_cross_origin_isolation(): void {
 		return;
 	}
 
-	$screen = get_current_screen();
-
-	if ( ! $screen ) {
-		return;
-	}
-
-	if ( ! $screen->is_block_editor() && 'site-editor' !== $screen->id && ! ( 'widgets' === $screen->id && wp_use_widgets_block_editor() ) ) {
+	// Cross-origin isolation is not needed if users can't upload files anyway.
+	if ( ! current_user_can( 'upload_files' ) ) {
 		return;
 	}
 
@@ -6511,7 +6511,28 @@ function wp_set_up_cross_origin_isolation(): void {
 		return;
 	}
 
-	// Cross-origin isolation is not needed if users can't upload files anyway.
+	wp_start_cross_origin_isolation_output_buffer();
+}
+
+/**
+ * Sets up cross-origin isolation for front-end preview pages.
+ *
+ * When the block editor sends the Document-Isolation-Policy header and opens
+ * a preview popup, the preview page must also send the header to remain in
+ * the same agent cluster. Without this, cross-window communication between
+ * the editor and preview breaks in Chromium 137+.
+ *
+ * @since 7.1.0
+ */
+function wp_set_up_cross_origin_isolation_for_preview(): void {
+	if ( ! is_preview() ) {
+		return;
+	}
+
+	if ( ! wp_is_client_side_media_processing_enabled() ) {
+		return;
+	}
+
 	if ( ! current_user_can( 'upload_files' ) ) {
 		return;
 	}

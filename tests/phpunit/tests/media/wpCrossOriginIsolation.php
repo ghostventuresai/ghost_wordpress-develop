@@ -5,6 +5,7 @@
  *
  * @group media
  * @covers ::wp_set_up_cross_origin_isolation
+ * @covers ::wp_set_up_cross_origin_isolation_for_preview
  * @covers ::wp_start_cross_origin_isolation_output_buffer
  * @covers ::wp_is_client_side_media_processing_enabled
  */
@@ -89,13 +90,15 @@ class Tests_Media_wpCrossOriginIsolation extends WP_UnitTestCase {
 	/**
 	 * @ticket 64766
 	 */
-	public function test_returns_early_when_no_screen() {
-		// No screen is set, so it should return early.
+	public function test_returns_early_when_user_cannot_upload() {
+		$user_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		wp_set_current_user( $user_id );
+
 		$level_before = ob_get_level();
 		wp_set_up_cross_origin_isolation();
 		$level_after = ob_get_level();
 
-		$this->assertSame( $level_before, $level_after );
+		$this->assertSame( $level_before, $level_after, 'Output buffer should not start for users who cannot upload files.' );
 	}
 
 	/**
@@ -209,5 +212,31 @@ class Tests_Media_wpCrossOriginIsolation extends WP_UnitTestCase {
 		$output = ob_get_clean();
 
 		$this->assertStringContainsString( 'crossorigin="anonymous"', $output );
+	}
+
+	/**
+	 * @ticket 64766
+	 */
+	public function test_preview_returns_early_when_not_preview() {
+		add_filter( 'wp_client_side_media_processing_enabled', '__return_true' );
+
+		$level_before = ob_get_level();
+		wp_set_up_cross_origin_isolation_for_preview();
+		$level_after = ob_get_level();
+
+		$this->assertSame( $level_before, $level_after, 'Output buffer should not start on non-preview pages.' );
+	}
+
+	/**
+	 * @ticket 64766
+	 */
+	public function test_preview_returns_early_when_processing_disabled() {
+		add_filter( 'wp_client_side_media_processing_enabled', '__return_false' );
+
+		$level_before = ob_get_level();
+		wp_set_up_cross_origin_isolation_for_preview();
+		$level_after = ob_get_level();
+
+		$this->assertSame( $level_before, $level_after, 'Output buffer should not start when client-side processing is disabled.' );
 	}
 }
