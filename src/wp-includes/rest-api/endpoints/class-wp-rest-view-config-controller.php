@@ -119,124 +119,19 @@ class WP_REST_View_Config_Controller extends WP_REST_Controller {
 			),
 		);
 		if ( 'postType' === $kind && 'page' === $name ) {
-			$default_view    = array(
-				'type'       => 'list',
-				'filters'    => array(),
-				'perPage'    => 20,
-				'sort'       => array(
-					'field'     => 'title',
-					'direction' => 'asc',
-				),
-				'showLevels' => true,
-				'titleField' => 'title',
-				'mediaField' => 'featured_media',
-				'fields'     => array( 'author', 'status' ),
-			);
-			$default_layouts = array(
-				'table' => array(
-					'layout' => array(
-						'styles' => array(
-							'author' => array(
-								'align' => 'start',
-							),
-						),
-					),
-				),
-				'grid'  => array(),
-				'list'  => array(),
-			);
-			$view_list       = array(
-				array(
-					'title' => $all_items_title,
-					'slug'  => 'all',
-				),
-				array(
-					'title' => __( 'Published' ),
-					'slug'  => 'published',
-					'view'  => array(
-						'filters' => array(
-							array(
-								'field'    => 'status',
-								'operator' => 'isAny',
-								'value'    => 'publish',
-								'isLocked' => true,
-							),
-						),
-					),
-				),
-				array(
-					'title' => __( 'Scheduled' ),
-					'slug'  => 'future',
-					'view'  => array(
-						'filters' => array(
-							array(
-								'field'    => 'status',
-								'operator' => 'isAny',
-								'value'    => 'future',
-								'isLocked' => true,
-							),
-						),
-					),
-				),
-				array(
-					'title' => __( 'Drafts' ),
-					'slug'  => 'drafts',
-					'view'  => array(
-						'filters' => array(
-							array(
-								'field'    => 'status',
-								'operator' => 'isAny',
-								'value'    => 'draft',
-								'isLocked' => true,
-							),
-						),
-					),
-				),
-				array(
-					'title' => __( 'Pending' ),
-					'slug'  => 'pending',
-					'view'  => array(
-						'filters' => array(
-							array(
-								'field'    => 'status',
-								'operator' => 'isAny',
-								'value'    => 'pending',
-								'isLocked' => true,
-							),
-						),
-					),
-				),
-				array(
-					'title' => __( 'Private' ),
-					'slug'  => 'private',
-					'view'  => array(
-						'filters' => array(
-							array(
-								'field'    => 'status',
-								'operator' => 'isAny',
-								'value'    => 'private',
-								'isLocked' => true,
-							),
-						),
-					),
-				),
-				array(
-					'title' => __( 'Trash' ),
-					'slug'  => 'trash',
-					'view'  => array(
-						'type'    => 'table',
-						'layout'  => isset( $default_layouts['table']['layout'] ) ? $default_layouts['table']['layout'] : array(),
-						'filters' => array(
-							array(
-								'field'    => 'status',
-								'operator' => 'isAny',
-								'value'    => 'trash',
-								'isLocked' => true,
-							),
-						),
-					),
-				),
-			);
+			$default_layouts = $this->get_default_layouts_for_page();
+			$default_view    = $this->get_default_view_for_page();
+			$view_list       = $this->get_view_list_for_page( $all_items_title, $default_layouts );
+		} elseif ( 'postType' === $kind && 'wp_block' === $name ) {
+			$default_layouts = $this->get_default_layouts_for_wp_block();
+			$default_view    = $this->get_default_view_for_wp_block( $default_layouts );
+		} elseif ( 'postType' === $kind && 'wp_template_part' === $name ) {
+			$default_layouts = $this->get_default_layouts_for_wp_template_part();
+			$default_view    = $this->get_default_view_for_wp_template_part( $default_layouts );
+		} elseif ( 'postType' === $kind && 'wp_template' === $name ) {
+			$default_view    = $this->get_default_view_for_wp_template();
+			$default_layouts = $this->get_default_layouts_for_wp_template();
+			$view_list       = $this->get_view_list_for_wp_template();
 		}
 
 		$response = array(
@@ -262,6 +157,8 @@ class WP_REST_View_Config_Controller extends WP_REST_Controller {
 			return $this->add_additional_fields_schema( $this->schema );
 		}
 
+		$view_base_properties = $this->get_view_base_schema();
+
 		$this->schema = array(
 			'$schema'    => 'http://json-schema.org/draft-04/schema#',
 			'title'      => 'view-config',
@@ -281,91 +178,74 @@ class WP_REST_View_Config_Controller extends WP_REST_Controller {
 					'description' => __( 'Default view configuration.' ),
 					'type'        => 'object',
 					'readonly'    => true,
-					'properties'  => array(
-						'type'                  => array(
-							'type' => 'string',
-						),
-						'search'                => array(
-							'type' => 'string',
-						),
-						'filters'               => array(
-							'type'  => 'array',
-							'items' => array(
-								'type' => 'object',
-							),
-						),
-						'sort'                  => array(
-							'type'       => 'object',
-							'properties' => array(
-								'field'     => array(
-									'type' => 'string',
-								),
-								'direction' => array(
-									'type' => 'string',
-									'enum' => array( 'asc', 'desc' ),
-								),
-							),
-						),
-						'page'                  => array(
-							'type' => 'integer',
-						),
-						'perPage'               => array(
-							'type' => 'integer',
-						),
-						'fields'                => array(
-							'type'  => 'array',
-							'items' => array(
+					'properties'  => array_merge(
+						array(
+							'type' => array(
 								'type' => 'string',
 							),
 						),
-						'titleField'            => array(
-							'type' => 'string',
-						),
-						'mediaField'            => array(
-							'type' => 'string',
-						),
-						'descriptionField'      => array(
-							'type' => 'string',
-						),
-						'showTitle'             => array(
-							'type' => 'boolean',
-						),
-						'showMedia'             => array(
-							'type' => 'boolean',
-						),
-						'showDescription'       => array(
-							'type' => 'boolean',
-						),
-						'showLevels'            => array(
-							'type' => 'boolean',
-						),
-						'groupBy'               => array(
-							'type'       => 'object',
-							'properties' => array(
-								'field'     => array(
-									'type' => 'string',
-								),
-								'direction' => array(
-									'type' => 'string',
-									'enum' => array( 'asc', 'desc' ),
-								),
-								'showLabel' => array(
-									'type'    => 'boolean',
-									'default' => true,
-								),
-							),
-						),
-						'infiniteScrollEnabled' => array(
-							'type' => 'boolean',
-						),
+						$view_base_properties
 					),
 				),
 				'default_layouts' => array(
-					'description'          => __( 'Default layout configurations.' ),
-					'type'                 => 'object',
-					'readonly'             => true,
-					'additionalProperties' => array(
-						'type' => 'object',
+					'description' => __( 'Default layout configurations.' ),
+					'type'        => 'object',
+					'readonly'    => true,
+					'properties'  => array(
+						'table'       => array(
+							'type'       => 'object',
+							'properties' => array_merge(
+								$view_base_properties,
+								array(
+									'layout' => $this->get_table_layout_schema(),
+								)
+							),
+						),
+						'list'        => array(
+							'type'       => 'object',
+							'properties' => array_merge(
+								$view_base_properties,
+								array(
+									'layout' => $this->get_list_layout_schema(),
+								)
+							),
+						),
+						'grid'        => array(
+							'type'       => 'object',
+							'properties' => array_merge(
+								$view_base_properties,
+								array(
+									'layout' => $this->get_grid_layout_schema(),
+								)
+							),
+						),
+						'activity'    => array(
+							'type'       => 'object',
+							'properties' => array_merge(
+								$view_base_properties,
+								array(
+									'layout' => $this->get_list_layout_schema(),
+								)
+							),
+						),
+						'pickerGrid'  => array(
+							'type'       => 'object',
+							'properties' => array_merge(
+								$view_base_properties,
+								array(
+									'layout' => $this->get_grid_layout_schema(),
+								)
+							),
+						),
+						'pickerTable' => array(
+							'type'       => 'object',
+							'properties' => array_merge(
+								$view_base_properties,
+								array(
+									'layout' => $this->get_table_layout_schema(),
+								)
+							),
+						),
 					),
 				),
 				'view_list'       => array(
@@ -382,7 +262,16 @@ class WP_REST_View_Config_Controller extends WP_REST_Controller {
 								'type' => 'string',
 							),
 							'view'  => array(
-								'type' => 'object',
+								'type'       => 'object',
+								'properties' => array_merge(
+									array(
+										'type'   => array(
+											'type' => 'string',
+										),
+										'layout' => $this->get_combined_layout_schema(),
+									),
+									$view_base_properties
+								),
 							),
 						),
 					),
@@ -391,5 +280,682 @@ class WP_REST_View_Config_Controller extends WP_REST_Controller {
 		);
 
 		return $this->add_additional_fields_schema( $this->schema );
+	}
+
+	/**
+	 * Returns the schema properties shared by all view types (ViewBase), excluding 'type'.
+	 *
+	 * @since 7.1.0
+	 *
+	 * @return array Schema properties for the base view configuration.
+	 */
+	private function get_view_base_schema() {
+		return array(
+			'search'                => array(
+				'type' => 'string',
+			),
+			'filters'               => array(
+				'type'  => 'array',
+				'items' => array(
+					'type'       => 'object',
+					'properties' => array(
+						'field'    => array(
+							'type' => 'string',
+						),
+						'operator' => array(
+							'type' => 'string',
+							'enum' => array(
+								'is',
+								'isNot',
+								'isAny',
+								'isNone',
+								'isAll',
+								'isNotAll',
+								'lessThan',
+								'greaterThan',
+								'lessThanOrEqual',
+								'greaterThanOrEqual',
+								'before',
+								'after',
+							),
+						),
+						'value'    => array(),
+						'isLocked' => array(
+							'type' => 'boolean',
+						),
+					),
+				),
+			),
+			'sort'                  => array(
+				'type'       => 'object',
+				'properties' => array(
+					'field'     => array(
+						'type' => 'string',
+					),
+					'direction' => array(
+						'type' => 'string',
+						'enum' => array( 'asc', 'desc' ),
+					),
+				),
+			),
+			'page'                  => array(
+				'type' => 'integer',
+			),
+			'perPage'               => array(
+				'type' => 'integer',
+			),
+			'fields'                => array(
+				'type'  => 'array',
+				'items' => array(
+					'type' => 'string',
+				),
+			),
+			'titleField'            => array(
+				'type' => 'string',
+			),
+			'mediaField'            => array(
+				'type' => 'string',
+			),
+			'descriptionField'      => array(
+				'type' => 'string',
+			),
+			'showTitle'             => array(
+				'type' => 'boolean',
+			),
+			'showMedia'             => array(
+				'type' => 'boolean',
+			),
+			'showDescription'       => array(
+				'type' => 'boolean',
+			),
+			'showLevels'            => array(
+				'type' => 'boolean',
+			),
+			'groupBy'               => array(
+				'type'       => 'object',
+				'properties' => array(
+					'field'     => array(
+						'type' => 'string',
+					),
+					'direction' => array(
+						'type' => 'string',
+						'enum' => array( 'asc', 'desc' ),
+					),
+					'showLabel' => array(
+						'type'    => 'boolean',
+						'default' => true,
+					),
+				),
+			),
+			'infiniteScrollEnabled' => array(
+				'type' => 'boolean',
+			),
+		);
+	}
+
+	/**
+	 * Returns the schema for the ColumnStyle type.
+	 *
+	 * @since 7.1.0
+	 *
+	 * @return array Schema for a column style object.
+	 */
+	private function get_column_style_schema() {
+		return array(
+			'type'       => 'object',
+			'properties' => array(
+				'width'    => array(
+					'type' => array( 'string', 'number' ),
+				),
+				'maxWidth' => array(
+					'type' => array( 'string', 'number' ),
+				),
+				'minWidth' => array(
+					'type' => array( 'string', 'number' ),
+				),
+				'align'    => array(
+					'type' => 'string',
+					'enum' => array( 'start', 'center', 'end' ),
+				),
+			),
+		);
+	}
+
+	/**
+	 * Returns the layout schema for table-type views (ViewTable, ViewPickerTable).
+	 *
+	 * @since 7.1.0
+	 *
+	 * @return array Schema for a table layout object.
+	 */
+	private function get_table_layout_schema() {
+		return array(
+			'type'       => 'object',
+			'properties' => array(
+				'styles'       => array(
+					'type'                 => 'object',
+					'additionalProperties' => $this->get_column_style_schema(),
+				),
+				'density'      => array(
+					'type' => 'string',
+					'enum' => array( 'compact', 'balanced', 'comfortable' ),
+				),
+				'enableMoving' => array(
+					'type' => 'boolean',
+				),
+			),
+		);
+	}
+
+	/**
+	 * Returns the layout schema for list-type views (ViewList, ViewActivity).
+	 *
+	 * @since 7.1.0
+	 *
+	 * @return array Schema for a list layout object.
+	 */
+	private function get_list_layout_schema() {
+		return array(
+			'type'       => 'object',
+			'properties' => array(
+				'density' => array(
+					'type' => 'string',
+					'enum' => array( 'compact', 'balanced', 'comfortable' ),
+				),
+			),
+		);
+	}
+
+	/**
+	 * Returns a combined layout schema that accepts properties from all view types.
+	 *
+	 * This is useful for contexts where the view type is not known ahead of time
+	 * (e.g. the `view` override in a view list item), so all possible layout
+	 * properties must be accepted.
+	 *
+	 * @since 7.1.0
+	 *
+	 * @return array Schema for a combined layout object.
+	 */
+	private function get_combined_layout_schema() {
+		return array(
+			'type'       => 'object',
+			'properties' => array_merge(
+				$this->get_table_layout_schema()['properties'],
+				$this->get_grid_layout_schema()['properties']
+			),
+		);
+	}
+
+	/**
+	 * Returns the layout schema for grid-type views (ViewGrid, ViewPickerGrid).
+	 *
+	 * @since 7.1.0
+	 *
+	 * @return array Schema for a grid layout object.
+	 */
+	private function get_grid_layout_schema() {
+		return array(
+			'type'       => 'object',
+			'properties' => array(
+				'badgeFields' => array(
+					'type'  => 'array',
+					'items' => array(
+						'type' => 'string',
+					),
+				),
+				'previewSize' => array(
+					'type' => 'number',
+				),
+				'density'     => array(
+					'type' => 'string',
+					'enum' => array( 'compact', 'balanced', 'comfortable' ),
+				),
+			),
+		);
+	}
+
+	/**
+	 * Returns the default view configuration for the page post type.
+	 *
+	 * @since 7.1.0
+	 *
+	 * @return array Default view configuration.
+	 */
+	private function get_default_view_for_page() {
+		return array(
+			'type'       => 'list',
+			'filters'    => array(),
+			'perPage'    => 20,
+			'sort'       => array(
+				'field'     => 'title',
+				'direction' => 'asc',
+			),
+			'showLevels' => true,
+			'titleField' => 'title',
+			'mediaField' => 'featured_media',
+			'fields'     => array( 'author', 'status' ),
+		);
+	}
+
+	/**
+	 * Returns the default layout configurations for the page post type.
+	 *
+	 * @since 7.1.0
+	 *
+	 * @return array Default layout configurations.
+	 */
+	private function get_default_layouts_for_page() {
+		return array(
+			'table' => array(
+				'layout' => array(
+					'styles' => array(
+						'author' => array(
+							'align' => 'start',
+						),
+					),
+				),
+			),
+			'grid'  => array(),
+			'list'  => array(),
+		);
+	}
+
+	/**
+	 * Returns the view list for the page post type.
+	 *
+	 * @since 7.1.0
+	 *
+	 * @param string $all_items_title The title for the "All items" view.
+	 * @param array  $default_layouts The default layout configurations.
+	 * @return array View list.
+	 */
+	private function get_view_list_for_page( $all_items_title, $default_layouts ) {
+		return array(
+			array(
+				'title' => $all_items_title,
+				'slug'  => 'all',
+			),
+			array(
+				'title' => __( 'Published' ),
+				'slug'  => 'published',
+				'view'  => array(
+					'filters' => array(
+						array(
+							'field'    => 'status',
+							'operator' => 'isAny',
+							'value'    => 'publish',
+							'isLocked' => true,
+						),
+					),
+				),
+			),
+			array(
+				'title' => __( 'Scheduled' ),
+				'slug'  => 'future',
+				'view'  => array(
+					'filters' => array(
+						array(
+							'field'    => 'status',
+							'operator' => 'isAny',
+							'value'    => 'future',
+							'isLocked' => true,
+						),
+					),
+				),
+			),
+			array(
+				'title' => __( 'Drafts' ),
+				'slug'  => 'drafts',
+				'view'  => array(
+					'filters' => array(
+						array(
+							'field'    => 'status',
+							'operator' => 'isAny',
+							'value'    => 'draft',
+							'isLocked' => true,
+						),
+					),
+				),
+			),
+			array(
+				'title' => __( 'Pending' ),
+				'slug'  => 'pending',
+				'view'  => array(
+					'filters' => array(
+						array(
+							'field'    => 'status',
+							'operator' => 'isAny',
+							'value'    => 'pending',
+							'isLocked' => true,
+						),
+					),
+				),
+			),
+			array(
+				'title' => __( 'Private' ),
+				'slug'  => 'private',
+				'view'  => array(
+					'filters' => array(
+						array(
+							'field'    => 'status',
+							'operator' => 'isAny',
+							'value'    => 'private',
+							'isLocked' => true,
+						),
+					),
+				),
+			),
+			array(
+				'title' => __( 'Trash' ),
+				'slug'  => 'trash',
+				'view'  => array(
+					'type'    => 'table',
+					'layout'  => $default_layouts['table']['layout'],
+					'filters' => array(
+						array(
+							'field'    => 'status',
+							'operator' => 'isAny',
+							'value'    => 'trash',
+							'isLocked' => true,
+						),
+					),
+				),
+			),
+		);
+	}
+
+	/**
+	 * Returns the default layout configurations for the wp_block post type.
+	 *
+	 * @since 7.1.0
+	 *
+	 * @return array Default layout configurations.
+	 */
+	private function get_default_layouts_for_wp_block() {
+		return array(
+			'table' => array(
+				'layout' => array(
+					'styles' => array(
+						'author' => array(
+							'width' => '1%',
+						),
+					),
+				),
+			),
+			'grid'  => array(
+				'layout' => array(
+					'badgeFields' => array( 'sync-status' ),
+				),
+			),
+		);
+	}
+
+	/**
+	 * Returns the default view configuration for the wp_block post type.
+	 *
+	 * @since 7.1.0
+	 *
+	 * @param array $default_layouts The default layout configurations.
+	 * @return array Default view configuration.
+	 */
+	private function get_default_view_for_wp_block( $default_layouts ) {
+		return array(
+			'type'       => 'grid',
+			'perPage'    => 20,
+			'titleField' => 'title',
+			'mediaField' => 'preview',
+			'fields'     => array( 'sync-status' ),
+			'filters'    => array(),
+			'layout'     => $default_layouts['grid']['layout'],
+		);
+	}
+
+	/**
+	 * Returns the default layout configurations for the wp_template_part post type.
+	 *
+	 * @since 7.1.0
+	 *
+	 * @return array Default layout configurations.
+	 */
+	private function get_default_layouts_for_wp_template_part() {
+		return array(
+			'table' => array(
+				'layout' => array(
+					'styles' => array(
+						'author' => array(
+							'width' => '1%',
+						),
+					),
+				),
+			),
+			'grid'  => array(),
+		);
+	}
+
+	/**
+	 * Returns the default view configuration for the wp_template_part post type.
+	 *
+	 * @since 7.1.0
+	 *
+	 * @param array $default_layouts The default layout configurations.
+	 * @return array Default view configuration.
+	 */
+	private function get_default_view_for_wp_template_part( $default_layouts ) {
+		return array(
+			'type'       => 'grid',
+			'perPage'    => 20,
+			'titleField' => 'title',
+			'mediaField' => 'preview',
+			'fields'     => array( 'author' ),
+			'filters'    => array(),
+			'layout'     => $default_layouts['grid']['layout'],
+		);
+	}
+
+	/**
+	 * Returns the original source of a template.
+	 *
+	 * @since 7.1.0
+	 *
+	 * @param WP_Block_Template $template_object Template instance.
+	 * @return string The original source ('theme', 'plugin', 'site', or 'user').
+	 */
+	private static function get_wp_templates_original_source_field( $template_object ) {
+		if ( 'wp_template' === $template_object->type || 'wp_template_part' === $template_object->type ) {
+			/*
+			 * Added by theme.
+			 * Template originally provided by a theme, but customized by a user.
+			 * Templates originally didn't have the 'origin' field so identify
+			 * older customized templates by checking for no origin and a 'theme'
+			 * or 'custom' source.
+			 */
+			if ( $template_object->has_theme_file &&
+				( 'theme' === $template_object->origin || (
+					empty( $template_object->origin ) && in_array(
+						$template_object->source,
+						array(
+							'theme',
+							'custom',
+						),
+						true
+					) )
+				)
+			) {
+				return 'theme';
+			}
+
+			// Added by plugin.
+			if ( 'plugin' === $template_object->origin ) {
+				return 'plugin';
+			}
+
+			/*
+			 * Added by site.
+			 * Template was created from scratch, but has no author. Author support
+			 * was only added to templates in WordPress 5.9. Fallback to showing the
+			 * site logo and title.
+			 */
+			if ( empty( $template_object->has_theme_file ) && 'custom' === $template_object->source && empty( $template_object->author ) ) {
+				return 'site';
+			}
+		}
+
+		// Added by user.
+		return 'user';
+	}
+
+	/**
+	 * Returns a human readable text for the author of a template.
+	 *
+	 * @since 7.1.0
+	 *
+	 * @param WP_Block_Template $template_object Template instance.
+	 * @return string Human readable text for the author.
+	 */
+	private static function get_wp_templates_author_text_field( $template_object ) {
+		$original_source = self::get_wp_templates_original_source_field( $template_object );
+		switch ( $original_source ) {
+			case 'theme':
+				$theme_name = wp_get_theme( $template_object->theme )->get( 'Name' );
+				return empty( $theme_name ) ? $template_object->theme : $theme_name;
+			case 'plugin':
+				if ( ! function_exists( 'get_plugins' ) ) {
+					require_once ABSPATH . 'wp-admin/includes/plugin.php';
+				}
+				if ( isset( $template_object->plugin ) ) {
+					$plugins = wp_get_active_and_valid_plugins();
+
+					foreach ( $plugins as $plugin_file ) {
+						$plugin_basename      = plugin_basename( $plugin_file );
+						list( $plugin_slug, ) = explode( '/', $plugin_basename );
+
+						if ( $plugin_slug === $template_object->plugin ) {
+							$plugin_data = get_plugin_data( $plugin_file );
+
+							if ( ! empty( $plugin_data['Name'] ) ) {
+								return $plugin_data['Name'];
+							}
+
+							break;
+						}
+					}
+				}
+
+				/*
+				 * Fall back to the theme name if the plugin is not defined. That's needed to keep backwards
+				 * compatibility with templates that were registered before the plugin attribute was added.
+				 */
+				$plugins         = get_plugins();
+				$plugin_basename = plugin_basename( sanitize_text_field( $template_object->theme . '.php' ) );
+				if ( isset( $plugins[ $plugin_basename ] ) && isset( $plugins[ $plugin_basename ]['Name'] ) ) {
+					return $plugins[ $plugin_basename ]['Name'];
+				}
+				return $template_object->plugin ?? $template_object->theme;
+			case 'site':
+				return get_bloginfo( 'name' );
+			case 'user':
+				$author = get_user_by( 'id', $template_object->author );
+				if ( ! $author ) {
+					return __( 'Unknown author' );
+				}
+				return $author->get( 'display_name' );
+		}
+
+		// Fail-safe to return a string should the original source ever fall through.
+		return '';
+	}
+
+	/**
+	 * Returns the default view configuration for the wp_template post type.
+	 *
+	 * @since 7.1.0
+	 *
+	 * @return array Default view configuration.
+	 */
+	private function get_default_view_for_wp_template() {
+		return array(
+			'type'             => 'grid',
+			'perPage'          => 20,
+			'sort'             => array(
+				'field'     => 'title',
+				'direction' => 'asc',
+			),
+			'titleField'       => 'title',
+			'descriptionField' => 'description',
+			'mediaField'       => 'preview',
+			'fields'           => array( 'author', 'active', 'slug', 'theme' ),
+			'filters'          => array(),
+			'showMedia'        => true,
+		);
+	}
+
+	/**
+	 * Returns the default layout configurations for the wp_template post type.
+	 *
+	 * @since 7.1.0
+	 *
+	 * @return array Default layout configurations.
+	 */
+	private function get_default_layouts_for_wp_template() {
+		return array(
+			'table' => array( 'showMedia' => false ),
+			'grid'  => array( 'showMedia' => true ),
+			'list'  => array( 'showMedia' => false ),
+		);
+	}
+
+	/**
+	 * Returns the view list for the wp_template post type.
+	 *
+	 * @since 7.1.0
+	 *
+	 * @return array View list.
+	 */
+	private function get_view_list_for_wp_template() {
+		$view_list = array(
+			array(
+				'title' => __( 'All templates' ),
+				'slug'  => 'all',
+			),
+		);
+
+		$templates = get_block_templates( array(), 'wp_template' );
+
+		// Collect unique authors, tracking whether they come from a registered
+		// source (theme, plugin, site) so we can sort those before user ones.
+		$seen_authors       = array();
+		$registered_authors = array();
+		$user_authors       = array();
+		foreach ( $templates as $template ) {
+			$original_source = self::get_wp_templates_original_source_field( $template );
+			$author_text     = self::get_wp_templates_author_text_field( $template );
+			if ( ! empty( $author_text ) && ! isset( $seen_authors[ $author_text ] ) ) {
+				$seen_authors[ $author_text ] = true;
+				$entry                        = array(
+					'title' => $author_text,
+					'slug'  => $author_text,
+					'view'  => array(
+						'filters' => array(
+							array(
+								'field'    => 'author',
+								'operator' => 'is',
+								'value'    => $author_text,
+								'isLocked' => true,
+							),
+						),
+					),
+				);
+				if ( 'user' === $original_source ) {
+					$user_authors[] = $entry;
+				} else {
+					$registered_authors[] = $entry;
+				}
+			}
+		}
+
+		$view_list = array_merge( $view_list, $registered_authors, $user_authors );
+
+		return $view_list;
 	}
 }
