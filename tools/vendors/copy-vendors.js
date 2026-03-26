@@ -54,22 +54,6 @@ const VENDOR_FILES = {
 		],
 	},
 
-	// React (UMD builds from node_modules)
-	'react': {
-		files: [
-			{ from: 'react/umd/react.development.js', to: 'react.js' },
-			{ from: 'react/umd/react.production.min.js', to: 'react.min.js' },
-		],
-	},
-
-	// React DOM (UMD builds from node_modules)
-	'react-dom': {
-		files: [
-			{ from: 'react-dom/umd/react-dom.development.js', to: 'react-dom.js' },
-			{ from: 'react-dom/umd/react-dom.production.min.js', to: 'react-dom.min.js' },
-		],
-	},
-
 	// Main Polyfill bundle
 	'wp-polyfill': {
 		files: [
