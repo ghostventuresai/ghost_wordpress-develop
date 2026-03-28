@@ -14,7 +14,7 @@ includes:
 
 parameters:
 	# https://phpstan.org/user-guide/rule-levels
-	level: 0
+	level: 1
 	reportUnmatchedIgnoredErrors: true
 
 	ignoreErrors:
@@ -34,3 +34,518 @@ parameters:
 			identifier: function.inner
 			path: src/wp-includes/canonical.php
 			count: 1
+
+		# Level 1:
+		-
+			identifier: variable.undefined
+			message: '#Variable \$_comments might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$_nav_menu_selected_id might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$_object might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$_wp_admin_css_colors might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$all_items might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$authors_dropdown might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$auto_update_notice might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$auto_updates might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$b might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$badge_class might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$badge_title might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$blog_id might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$cache_found might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$cache_key might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$cached might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$callback might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$cat_id might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$cats might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$class might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$closer_potentially_starts_at might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$comment might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$comment_closing_at might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$comment_ids might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$comment_opening_at might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$comment_status might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$comments might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$compat might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$context might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$control might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$control_callback might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$current_blog might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$current_screen might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$current_site might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$current_user might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$description might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$docs_select might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$end might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$error might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$filter_id might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$gen might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$h1 might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$has_closer might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$has_void_flag might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$height might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$html might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$icon might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$id might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$image might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$is_IE might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$is_caddy might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$is_nginx might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$item_name might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$json_at might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$json_length might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$k might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$key might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$link might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$linkcheck might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$manage_url might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$matches might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$message might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$messages might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$metakey might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$mime might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$my_year might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$name might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$name_at might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$name_length might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$namespace_at might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$network might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$network_current might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$next_id might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$node might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$num_posts might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$old_user_data might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$option might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$options_to_update might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$original_content might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$original_result might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$output might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$page might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$paged might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$parent might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$parts might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$plugin_name might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$plugins might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$post might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$post_author might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$post_meta might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$post_type_cap might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$posts might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$primary might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$processed_response might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$query might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$redirect might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$required_mysql_version might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$required_php_version might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$resized might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$response might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$restore_link might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$result might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$return_to_post might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$revision might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$rollback_result might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$rootcommentmatch might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$rootcommentquery might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$rp_key might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$rp_login might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$s might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$secret_keys might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$section_id might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$self might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$show_network_active might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$stat might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$status might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$sub1 might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$sub1comment might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$sub1embed might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$sub1feed might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$sub1feed2 might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$sub1tb might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$sub2 might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$sub2comment might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$sub2embed might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$sub2feed might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$sub2feed2 might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$sub2tb might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$subcommentquery might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$subembedquery might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$subfeedquery might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$subject might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$submenu might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$subquery might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$subtbquery might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$tab might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$table_prefix might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$tag might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$tag_ID might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$tax might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$taxnow might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$taxonomy might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$text might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$title might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$token_length might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$trackbackmatch might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$trackbackquery might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$type might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$typenow might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$unique_id might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$update might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$update_data might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$upgrader might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$user_ID might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$user_email might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$user_id might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$user_login might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$usersearch might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$version_url might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$was_active might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$width might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$working_dir_local might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$wp_db_version might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$wp_filter might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$wp_query might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$wp_registered_sidebars might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$wp_registered_widget_controls might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$wp_registered_widget_updates might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$wp_rewrite might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$wp_roles might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$wp_version might not be defined\.#'
+		-
+			identifier: variable.undefined
+			message: '#Variable \$wpdb might not be defined\.#'
