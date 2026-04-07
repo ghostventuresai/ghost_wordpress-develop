@@ -6574,7 +6574,7 @@
 			 */
 
 			previewer.add( 'previewUrl', params.previewUrl ).setter( function( to ) {
-				var result = null, urlParser, queryParams, parsedAllowedUrl, matchedAllowedPath, parsedCandidateUrls = [];
+				var result = null, urlParser, queryParams, parsedAllowedUrl, matchedAllowedPath = '', parsedCandidateUrls = [];
 				urlParser = document.createElement( 'a' );
 				urlParser.href = to;
 
@@ -6616,7 +6616,7 @@
 				} );
 
 				// Disallow links to admin, includes, and content, unless the matching allowed URL itself contains such a path.
-				if ( result && /\/wp-(admin|includes|content)(\/|$)/.test( urlParser.pathname.substring( matchedAllowedPath ? matchedAllowedPath.length : 0 ) ) ) {
+				if ( result && /\/wp-(admin|includes|content)(\/|$)/.test( urlParser.pathname.substring( matchedAllowedPath.length ) ) ) {
 					return null;
 				}
 

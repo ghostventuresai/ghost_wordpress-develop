@@ -281,7 +281,7 @@
 	 * @return {boolean} Is appropriate for changeset link.
 	 */
 	api.isLinkPreviewable = function isLinkPreviewable( element, options ) {
-		var matchesAllowedUrl, matchedAllowedPath, parsedAllowedUrl, args, elementHost;
+		var matchesAllowedUrl, matchedAllowedPath = '', parsedAllowedUrl, args, elementHost;
 
 		args = _.extend( {}, { allowAdminAjax: false }, options || {} );
 
@@ -318,7 +318,7 @@
 		}
 
 		// Disallow links to admin, includes, and content, unless the matching allowed URL itself contains such a path.
-		if ( /\/wp-(admin|includes|content)(\/|$)/.test( element.pathname.substring( matchedAllowedPath ? matchedAllowedPath.length : 0 ) ) ) {
+		if ( /\/wp-(admin|includes|content)(\/|$)/.test( element.pathname.substring( matchedAllowedPath.length ) ) ) {
 			return false;
 		}
 
