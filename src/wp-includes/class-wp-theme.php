@@ -1338,13 +1338,21 @@ final class WP_Theme implements ArrayAccess {
 			$files = (array) $this->get_files( 'php', 1, true );
 
 			foreach ( $files as $file => $full_path ) {
-				if ( ! preg_match( '|Template Name:(.*)$|mi', file_get_contents( $full_path ), $header ) ) {
+				$headers = get_file_data(
+					$full_path,
+					array(
+						'Template Name'      => 'Template Name',
+						'Template Post Type'  => 'Template Post Type',
+					)
+				);
+
+				if ( ! $headers['Template Name'] ) {
 					continue;
 				}
 
 				$types = array( 'page' );
-				if ( preg_match( '|Template Post Type:(.*)$|mi', file_get_contents( $full_path ), $type ) ) {
-					$types = explode( ',', _cleanup_header_comment( $type[1] ) );
+				if ( $headers['Template Post Type'] ) {
+					$types = explode( ',', $headers['Template Post Type'] );
 				}
 
 				foreach ( $types as $type ) {
@@ -1353,28 +1361,28 @@ final class WP_Theme implements ArrayAccess {
 						$post_templates[ $type ] = array();
 					}
 
-					$post_templates[ $type ][ $file ] = _cleanup_header_comment( $header[1] );
+					$post_templates[ $type ][ $file ] = $headers['Template Name'];
+				}
+			}
+
+			if ( current_theme_supports( 'block-templates' ) ) {
+				$block_templates = get_block_templates( array(), 'wp_template' );
+				foreach ( get_post_types( array( 'public' => true ) ) as $type ) {
+					foreach ( $block_templates as $block_template ) {
+						if ( ! $block_template->is_custom ) {
+							continue;
+						}
+
+						if ( isset( $block_template->post_types ) && ! in_array( $type, $block_template->post_types, true ) ) {
+							continue;
+						}
+
+						$post_templates[ $type ][ $block_template->slug ] = $block_template->title;
+					}
 				}
 			}
 
 			$this->cache_add( 'post_templates', $post_templates );
-		}
-
-		if ( current_theme_supports( 'block-templates' ) ) {
-			$block_templates = get_block_templates( array(), 'wp_template' );
-			foreach ( get_post_types( array( 'public' => true ) ) as $type ) {
-				foreach ( $block_templates as $block_template ) {
-					if ( ! $block_template->is_custom ) {
-						continue;
-					}
-
-					if ( isset( $block_template->post_types ) && ! in_array( $type, $block_template->post_types, true ) ) {
-						continue;
-					}
-
-					$post_templates[ $type ][ $block_template->slug ] = $block_template->title;
-				}
-			}
 		}
 
 		if ( $this->load_textdomain() ) {
