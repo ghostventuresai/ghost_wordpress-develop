@@ -77,6 +77,24 @@ class Tests_Icons_WpIconsRegistry extends WP_UnitTestCase {
 	/**
 	 * @ticket 64651
 	 *
+	 * @covers ::register
+	 *
+	 * @expectedIncorrectUsage WP_Icons_Registry::register
+	 */
+	public function test_register_icon_twice() {
+		$settings = array(
+			'label'      => 'Icon',
+			'content'    => '<svg></svg>',
+			'collection' => 'test-collection',
+		);
+
+		$this->assertTrue( $this->registry->register( 'duplicate', $settings ) );
+		$this->assertFalse( $this->registry->register( 'duplicate', $settings ) );
+	}
+
+	/**
+	 * @ticket 64651
+	 *
 	 * @dataProvider data_invalid_icon_names
 	 *
 	 * @covers ::register
@@ -95,24 +113,6 @@ class Tests_Icons_WpIconsRegistry extends WP_UnitTestCase {
 			)
 		);
 		$this->assertFalse( $result );
-	}
-
-	/**
-	 * @ticket 64651
-	 *
-	 * @covers ::register
-	 *
-	 * @expectedIncorrectUsage WP_Icons_Registry::register
-	 */
-	public function test_register_icon_twice() {
-		$settings = array(
-			'label'      => 'Icon',
-			'content'    => '<svg></svg>',
-			'collection' => 'test-collection',
-		);
-
-		$this->assertTrue( $this->registry->register( 'duplicate', $settings ) );
-		$this->assertFalse( $this->registry->register( 'duplicate', $settings ) );
 	}
 
 	/**
