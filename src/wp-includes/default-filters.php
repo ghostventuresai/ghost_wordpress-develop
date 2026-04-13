@@ -790,6 +790,10 @@ add_action( 'deleted_post', '_wp_after_delete_font_family', 10, 2 );
 add_action( 'before_delete_post', '_wp_before_delete_font_face', 10, 2 );
 add_action( 'init', '_wp_register_default_font_collections' );
 
+// Icons.
+add_action( 'init', '_wp_register_default_icon_collections', 0 );
+add_action( 'init', '_wp_register_default_icons' );
+
 // Collaboration.
 add_action( 'admin_init', 'wp_collaboration_inject_setting' );
 
