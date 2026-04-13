@@ -10,8 +10,7 @@
 
 /**
  * Controller which provides a REST endpoint for the editor to read registered
- * icons. Icons are grouped into collections (the default one being `core`),
- * and are comprised of their SVG source, a name and a translatable label.
+ * icons. Icons are grouped into collections (the default one being `core`).
  *
  * @since 7.0.0
  *

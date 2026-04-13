@@ -31,7 +31,7 @@ class Tests_Icons_WpIconCollectionsRegistry extends WP_UnitTestCase {
 	}
 
 	/**
-	 * @ticket 64651
+	 * @ticket 64847
 	 *
 	 * @covers ::register
 	 */
@@ -64,7 +64,7 @@ class Tests_Icons_WpIconCollectionsRegistry extends WP_UnitTestCase {
 	}
 
 	/**
-	 * @ticket 64651
+	 * @ticket 64847
 	 *
 	 * @dataProvider data_invalid_collection_slugs
 	 *
@@ -80,7 +80,7 @@ class Tests_Icons_WpIconCollectionsRegistry extends WP_UnitTestCase {
 	}
 
 	/**
-	 * @ticket 64651
+	 * @ticket 64847
 	 *
 	 * @covers ::register
 	 *
@@ -92,7 +92,7 @@ class Tests_Icons_WpIconCollectionsRegistry extends WP_UnitTestCase {
 	}
 
 	/**
-	 * @ticket 64651
+	 * @ticket 64847
 	 *
 	 * @covers ::register
 	 *
@@ -104,7 +104,7 @@ class Tests_Icons_WpIconCollectionsRegistry extends WP_UnitTestCase {
 	}
 
 	/**
-	 * @ticket 64651
+	 * @ticket 64847
 	 *
 	 * @covers ::register
 	 *
@@ -122,7 +122,7 @@ class Tests_Icons_WpIconCollectionsRegistry extends WP_UnitTestCase {
 	}
 
 	/**
-	 * @ticket 64651
+	 * @ticket 64847
 	 *
 	 * @covers ::unregister
 	 */
@@ -169,7 +169,7 @@ class Tests_Icons_WpIconCollectionsRegistry extends WP_UnitTestCase {
 	}
 
 	/**
-	 * @ticket 64651
+	 * @ticket 64847
 	 *
 	 * @covers ::unregister
 	 *
@@ -180,7 +180,7 @@ class Tests_Icons_WpIconCollectionsRegistry extends WP_UnitTestCase {
 	}
 
 	/**
-	 * @ticket 64651
+	 * @ticket 64847
 	 *
 	 * @covers ::get_all_registered
 	 */
@@ -190,7 +190,7 @@ class Tests_Icons_WpIconCollectionsRegistry extends WP_UnitTestCase {
 	}
 
 	/**
-	 * @ticket 64651
+	 * @ticket 64847
 	 *
 	 * @covers ::get_registered
 	 */
@@ -199,7 +199,7 @@ class Tests_Icons_WpIconCollectionsRegistry extends WP_UnitTestCase {
 	}
 
 	/**
-	 * @ticket 64651
+	 * @ticket 64847
 	 *
 	 * @covers ::is_registered
 	 */
@@ -208,7 +208,7 @@ class Tests_Icons_WpIconCollectionsRegistry extends WP_UnitTestCase {
 	}
 
 	/**
-	 * @ticket 64651
+	 * @ticket 64847
 	 *
 	 * @covers ::get_instance
 	 */
@@ -217,7 +217,7 @@ class Tests_Icons_WpIconCollectionsRegistry extends WP_UnitTestCase {
 	}
 
 	/**
-	 * @ticket 64651
+	 * @ticket 64847
 	 *
 	 * @covers ::register
 	 */
@@ -232,7 +232,7 @@ class Tests_Icons_WpIconCollectionsRegistry extends WP_UnitTestCase {
 	}
 
 	/**
-	 * @ticket 64651
+	 * @ticket 64847
 	 *
 	 * @covers ::register
 	 */
