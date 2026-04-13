@@ -111,7 +111,7 @@ class Tests_Icons_WpIconCollectionsRegistry extends WP_UnitTestCase {
 		$result = $this->collections->register(
 			'my-collection',
 			array(
-				'label'   => 'A',
+				'label' => 'A',
 				'bogus' => 'nope',
 			)
 		);
