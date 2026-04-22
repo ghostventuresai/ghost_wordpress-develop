@@ -552,22 +552,17 @@ async function main() {
 				) {
 					/*
 					 * Copy special directories with rename (vendors/ → vendor/).
-					 * Only copy react-jsx-runtime from vendors (react and react-dom come from Core's node_modules).
 					 */
 					const destName =
 						scriptsConfig.directoryRenames[ entry.name ];
 					const dest = path.join( scriptsDest, destName );
 
 					if ( entry.name === 'vendors' ) {
-						// Only copy react-jsx-runtime files, skip react and react-dom.
 						const vendorFiles = fs.readdirSync( src );
 						let copiedCount = 0;
 						fs.mkdirSync( dest, { recursive: true } );
 						for ( const file of vendorFiles ) {
-							if (
-								file.startsWith( 'react-jsx-runtime' ) &&
-								file.endsWith( '.js' )
-							) {
+							if ( file.endsWith( '.js' ) ) {
 								const srcFile = path.join( src, file );
 								const destFile = path.join( dest, file );
 
@@ -576,7 +571,7 @@ async function main() {
 							}
 						}
 						console.log(
-							`   ✅ ${ entry.name }/ → ${ destName }/ (react-jsx-runtime only, ${ copiedCount } files)`
+							`   ✅ ${ entry.name }/ → ${ destName }/ (${ copiedCount } files)`
 						);
 					}
 				} else {
