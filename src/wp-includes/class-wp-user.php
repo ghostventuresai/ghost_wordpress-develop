@@ -190,6 +190,7 @@ class WP_User {
 	 *
 	 * @since 3.3.0
 	 * @since 4.4.0 Added 'ID' as an alias of 'id' for the `$field` parameter.
+	 * @since 7.1.0 Non-existent users looked up by ID are now cached to prevent duplicate queries.
 	 *
 	 * @global wpdb $wpdb WordPress database abstraction object.
 	 *
@@ -251,6 +252,11 @@ class WP_User {
 			}
 		}
 
+		// For ID lookups, check if this user has been cached as non-existent.
+		if ( 'id' === $field && wp_cache_get( 'notuser_' . $user_id, 'users' ) ) {
+			return false;
+		}
+
 		$user = $wpdb->get_row(
 			$wpdb->prepare(
 				"SELECT * FROM $wpdb->users WHERE $db_field = %s LIMIT 1",
@@ -258,6 +264,9 @@ class WP_User {
 			)
 		);
 		if ( ! $user ) {
+			if ( 'id' === $field ) {
+				wp_cache_set( 'notuser_' . $user_id, true, 'users', DAY_IN_SECONDS );
+			}
 			return false;
 		}
 

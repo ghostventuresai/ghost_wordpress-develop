@@ -2013,11 +2013,17 @@ function update_user_caches( $user ) {
  * @since 3.0.0
  * @since 4.4.0 'clean_user_cache' action was added.
  * @since 6.2.0 User metadata caches are now cleared.
+ * @since 7.1.0 The non-existent user cache is cleared before looking up user data.
  *
  * @param WP_User|int $user User object or ID to be cleaned from the cache
  */
 function clean_user_cache( $user ) {
 	if ( is_numeric( $user ) ) {
+		/*
+		 * Clear the non-existent user cache before constructing WP_User, so that
+		 * get_data_by() can reach the database and return the real user data.
+		 */
+		wp_cache_delete( 'notuser_' . (int) $user, 'users' );
 		$user = new WP_User( $user );
 	}
 
@@ -2025,6 +2031,7 @@ function clean_user_cache( $user ) {
 		return;
 	}
 
+	wp_cache_delete( 'notuser_' . $user->ID, 'users' );
 	wp_cache_delete( $user->ID, 'users' );
 	wp_cache_delete( $user->user_login, 'userlogins' );
 	wp_cache_delete( $user->user_nicename, 'userslugs' );
