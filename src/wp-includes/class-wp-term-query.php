@@ -158,6 +158,7 @@ class WP_Term_Query {
 	 *                                                   (even if `$hide_empty` is set to true). Default true.
 	 *     @type string          $search                 Search criteria to match terms. Will be SQL-formatted with
 	 *                                                   wildcards before and after. Default empty.
+	 *     @type string          $s                      Alias of `$search`. Default empty.
 	 *     @type string          $name__like             Retrieve terms with criteria by which a term is LIKE
 	 *                                                   `$name__like`. Default empty.
 	 *     @type string          $description__like      Retrieve terms where the description is LIKE
@@ -211,6 +212,7 @@ class WP_Term_Query {
 			'term_taxonomy_id'       => '',
 			'hierarchical'           => true,
 			'search'                 => '',
+			's'                      => '',
 			'name__like'             => '',
 			'description__like'      => '',
 			'pad_counts'             => false,
@@ -260,6 +262,11 @@ class WP_Term_Query {
 		$this->query_var_defaults = apply_filters( 'get_terms_defaults', $this->query_var_defaults, $taxonomies );
 
 		$query = wp_parse_args( $query, $this->query_var_defaults );
+
+		// 's' is a shorthand alias for 'search', matching WP_Query convention.
+		if ( '' === $query['search'] && '' !== $query['s'] ) {
+			$query['search'] = $query['s'];
+		}
 
 		$query['number'] = absint( $query['number'] );
 		$query['offset'] = absint( $query['offset'] );
