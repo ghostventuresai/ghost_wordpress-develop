@@ -1210,6 +1210,7 @@ class Tests_Term_Query extends WP_UnitTestCase {
 
 	/**
 	 * @ticket 51811
+	 *
 	 * @covers WP_Term_Query::parse_query
 	 */
 	public function test_s_param_is_alias_for_search() {
@@ -1236,6 +1237,7 @@ class Tests_Term_Query extends WP_UnitTestCase {
 
 	/**
 	 * @ticket 51811
+	 *
 	 * @covers WP_Term_Query::parse_query
 	 */
 	public function test_search_takes_precedence_over_s() {
@@ -1263,6 +1265,7 @@ class Tests_Term_Query extends WP_UnitTestCase {
 
 	/**
 	 * @ticket 51811
+	 *
 	 * @covers WP_Term_Query::parse_query
 	 */
 	public function test_s_param_returns_empty_when_no_match() {
