@@ -327,6 +327,7 @@ class WP_Ability {
 			$args['meta'] ?? array(),
 			array(
 				'annotations'  => static::$default_annotations,
+				'deprecated'   => false,
 				'show_in_rest' => self::DEFAULT_SHOW_IN_REST,
 			)
 		);
@@ -565,6 +566,13 @@ class WP_Ability {
 				/* translators: %s ability name. */
 				sprintf( __( 'Ability "%s" does not have a valid execute callback.' ), esc_html( $this->name ) )
 			);
+		}
+
+		// Trigger deprecation notice if the ability is deprecated.
+		if ( $this->get_meta_item( 'deprecated', false ) === true ) {
+			$version     = $this->get_meta_item( 'deprecated_version', '' );
+			$replacement = $this->get_meta_item( 'deprecated_replacement', '' );
+			_deprecated_ability( $this->name, $version, $replacement );
 		}
 
 		return $this->invoke_callback( $this->execute_callback, $input );
