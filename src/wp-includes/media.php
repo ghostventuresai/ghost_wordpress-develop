@@ -5800,6 +5800,75 @@ function wp_delete_attachment_heic_companion_file( $post_id ) {
 }
 
 /**
+ * Returns the absolute path to one of an attachment's animated-GIF companion files
+ * (the converted video or its poster), if recorded.
+ *
+ * The path is rebuilt from the attachment's own (trusted) directory plus the
+ * recorded basename, so the stored metadata cannot point anywhere else.
+ *
+ * @since 7.1.0
+ *
+ * @param int    $attachment_id Attachment ID.
+ * @param string $meta_key      Metadata key holding the companion basename
+ *                              ('animated_video' or 'animated_video_poster').
+ * @return string|null Absolute file path, or null when there is no companion.
+ */
+function wp_get_attachment_animated_gif_companion_path( $attachment_id, $meta_key ) {
+	$metadata = wp_get_attachment_metadata( $attachment_id, true );
+
+	if ( empty( $metadata[ $meta_key ] ) || ! is_string( $metadata[ $meta_key ] ) ) {
+		return null;
+	}
+
+	// Only ever trust the basename of the recorded value; strip any path
+	// components so the metadata can't reference another directory.
+	$name = wp_basename( $metadata[ $meta_key ] );
+
+	if ( '' === $name ) {
+		return null;
+	}
+
+	$attached_file = get_attached_file( $attachment_id, true );
+
+	if ( ! $attached_file ) {
+		return null;
+	}
+
+	return path_join( dirname( $attached_file ), $name );
+}
+
+/**
+ * Deletes the sideloaded video and poster companions when their animated GIF
+ * attachment is deleted.
+ *
+ * When the client-side media flow converts an opaque animated GIF to a video,
+ * the converted MP4/WebM and a static first-frame JPEG poster are sideloaded
+ * alongside the GIF and recorded in $metadata['animated_video'] and
+ * $metadata['animated_video_poster']. WordPress core only tracks 'original_image'
+ * in wp_delete_attachment_files(), so without this hook the companions would
+ * linger on disk after the attachment is deleted.
+ *
+ * @since 7.1.0
+ *
+ * @param int $post_id Attachment ID being deleted.
+ */
+function wp_delete_attachment_animated_gif_video( $post_id ) {
+	$uploads = wp_get_upload_dir();
+
+	if ( empty( $uploads['basedir'] ) ) {
+		return;
+	}
+
+	foreach ( array( 'animated_video', 'animated_video_poster' ) as $meta_key ) {
+		$path = wp_get_attachment_animated_gif_companion_path( $post_id, $meta_key );
+
+		if ( $path && file_exists( $path ) ) {
+			wp_delete_file_from_directory( $path, $uploads['basedir'] );
+		}
+	}
+}
+
+/**
  * Allows PHP's getimagesize() to be debuggable when necessary.
  *
  * @since 5.7.0

@@ -72,6 +72,11 @@ class WP_REST_Attachments_Controller extends WP_REST_Posts_Controller {
 			// Stored under its own meta key so it never collides with 'original'
 			// (which the scaled-sideload flow also writes to).
 			$valid_image_sizes[] = 'original-heic';
+			// Animated GIF → video companions: the converted MP4/WebM and its
+			// first-frame poster. Stored under their own metadata keys and read
+			// by the editor to switch the block to the core/video GIF variation.
+			$valid_image_sizes[] = 'animated-video';
+			$valid_image_sizes[] = 'animated-video-poster';
 			// Used for PDF thumbnails.
 			$valid_image_sizes[] = 'full';
 			// Client-side big image threshold: sideload the scaled version.
@@ -2117,6 +2122,16 @@ class WP_REST_Attachments_Controller extends WP_REST_Posts_Controller {
 			// web-viewable JPEG derivative. Cleanup on attachment delete
 			// is handled by wp_delete_attachment_heic_companion_file().
 			$metadata['original'] = wp_basename( $path );
+		} elseif ( 'animated-video' === $image_size ) {
+			// Converted video companion of an animated GIF. The GIF stays
+			// the attachment; the editor reads this key to switch the block
+			// to the core/video block's "GIF" variation. Cleanup on attachment
+			// delete is handled by wp_delete_attachment_animated_gif_video().
+			$metadata['animated_video'] = wp_basename( $path );
+		} elseif ( 'animated-video-poster' === $image_size ) {
+			// Static first-frame poster for the converted video. Used as the
+			// video block's poster and deleted alongside the video.
+			$metadata['animated_video_poster'] = wp_basename( $path );
 		} elseif ( 'scaled' === $image_size ) {
 			// The current attached file is the original; record it as original_image.
 			$current_file = get_attached_file( $attachment_id, true );
