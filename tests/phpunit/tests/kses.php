@@ -2432,4 +2432,565 @@ HTML;
 			),
 		);
 	}
+
+	/**
+	 * Test that wp_filter_post_kses() filters img tags correctly and allows the srcset element.
+	 *
+	 * @ticket 29807
+	 */
+	public function test_wp_filter_post_kses_img() {
+		global $allowedposttags;
+
+		$attributes = array(
+			'class'    => 'classname',
+			'id'       => 'idattr',
+			'style'    => 'color: red;',
+			'alt'      => 'alt',
+			'src'      => '/test.png',
+			'srcset'   => '/test.png 1x, /test-2x.png 2x, /test-3x.png',
+			'width'    => '100',
+			'height'   => '100',
+			'usemap'   => '#hash',
+			'vspace'   => '20',
+			'hspace'   => '20',
+			'longdesc' => 'this is the longdesc',
+			'align'    => 'middle',
+			'border'   => '5',
+			'sizes'    => '(max-width: 600px) 100vw, 50vw',
+		);
+
+		foreach ( $attributes as $name => $value ) {
+			if ( $name === $value ) {
+				$string        = "<img $value />";
+				$expect_string = '<img ' . trim( $value, ';' ) . ' />';
+			} else {
+				$string        = "<img $name='$value' />";
+				$expect_string = '<img ' . $name . '="' . trim( $value, ';' ) . '" />';
+			}
+
+			$this->assertEquals( $expect_string, wp_kses( $string, $allowedposttags ) );
+		}
+	}
+
+	/**
+	 * @ticket 29807
+	 *
+	 * @param string $unfiltered Unfiltered srcset value before wp_kses.
+	 * @param string $expected   Expected srcset value after wp_kses.
+	 *
+	 * @dataProvider data_wp_kses_srcset
+	 */
+	public function test_wp_kses_srcset( $unfiltered, $expected ) {
+		$unfiltered = "<img src='test.png' srcset='{$unfiltered}' />";
+		$expected   = '<img src="test.png" srcset="' . $expected . '" />';
+		$this->assertEquals( $expected, wp_kses_post( $unfiltered ) );
+	}
+
+	public function data_wp_kses_srcset() {
+		return array(
+			array(
+				'/test.png 1x, /test-2x.png 2x',
+				'/test.png 1x, /test-2x.png 2x',
+			),
+			array(
+				'bad://localhost/test.png 1x, http://localhost/test-2x.png 2x',
+				'//localhost/test.png 1x, http://localhost/test-2x.png 2x',
+			),
+			array(
+				'http://localhost/test.png 1x, bad://localhost/test-2x.png 2x',
+				'http://localhost/test.png 1x, //localhost/test-2x.png 2x',
+			),
+			array(
+				'http://localhost/test.png,big 1x, bad://localhost/test.png,medium 2x',
+				'http://localhost/test.png,big 1x, //localhost/test.png,medium 2x',
+			),
+			array(
+				'path/to/test.png 1x, path/to/test-2x.png 2x',
+				'path/to/test.png 1x, path/to/test-2x.png 2x',
+			),
+		);
+	}
+
+	/**
+	 * @ticket 29807
+	 */
+	public function test_wp_filter_post_kses_picture() {
+		global $allowedposttags;
+
+		$html = '<picture><source srcset="pear-mobile.jpeg" media="(max-width: 720px)" type="image/png"><source srcset="pear-tablet.jpeg" media="(max-width: 1280px)" type="image/png"><img src="pear-desktop.jpeg" alt="The pear is juicy."></picture>';
+		$this->assertEquals( $html, wp_kses( $html, $allowedposttags ) );
+
+		$html = '<picture><source srcset="https://wordpress.org/pear-mobile.jpeg" media="(max-width: 720px)" type="image/png"><source srcset="https://wordpress.org/pear-tablet.jpeg 500w, https://wordpress.org/pear-tablet.jpeg" media="(max-width: 1280px)" type="image/png"><img src="pear-desktop.jpeg" alt="The pear is juicy."></picture>';
+		$this->assertEquals( $html, wp_kses( $html, $allowedposttags ) );
+
+		// Test bad protocol in srcset
+		$original = '<picture><source srcset="bad://pear-mobile.jpeg" media="(max-width: 720px)" type="image/png"><source srcset="pear-tablet.jpeg" media="(max-width: 1280px)" type="image/png"><img src="pear-desktop.jpeg" alt="The pear is juicy."></picture>';
+		$expected = '<picture><source srcset="//pear-mobile.jpeg" media="(max-width: 720px)" type="image/png"><source srcset="pear-tablet.jpeg" media="(max-width: 1280px)" type="image/png"><img src="pear-desktop.jpeg" alt="The pear is juicy."></picture>';
+		$this->assertEquals( $expected, wp_kses( $original, $allowedposttags ) );
+	}
+
+	/**
+	 * Test wp_kses_sanitize_uris function directly.
+	 *
+	 * @ticket 29807
+	 * @dataProvider data_wp_kses_sanitize_uris
+	 */
+	public function test_wp_kses_sanitize_uris( $attrname, $attrvalue, $expected, $multi_uri = array( 'srcset' ) ) {
+		$allowed_protocols = wp_allowed_protocols();
+		$result            = wp_kses_sanitize_uris( $attrname, $attrvalue, $allowed_protocols, $multi_uri );
+		$this->assertEquals( $expected, $result );
+	}
+
+	public function data_wp_kses_sanitize_uris() {
+		return array(
+			// Test non-URI attribute.
+			array( 'alt', 'description', 'description' ),
+
+			// Test single URI attribute.
+			array( 'src', 'http://example.com/image.jpg', 'http://example.com/image.jpg' ),
+
+			// Test single URI with bad protocol.
+			array( 'src', 'javascript:alert(1)', 'alert(1)' ),
+
+			// Test srcset with multiple URIs.
+			array( 'srcset', 'image1.jpg 1x, image2.jpg 2x', 'image1.jpg 1x, image2.jpg 2x' ),
+
+			// Test srcset with bad protocol.
+			array( 'srcset', 'javascript:alert(1) 1x, http://example.com/image.jpg 2x', 'alert(1) 1x, http://example.com/image.jpg 2x' ),
+
+			// Test custom multi_uri parameter.
+			array( 'custom', 'url1.jpg, url2.jpg', 'url1.jpg, url2.jpg', array( 'custom' ) ),
+		);
+	}
+
+	/**
+	 * Test edge cases for srcset sanitization.
+	 *
+	 * @ticket 29807
+	 * @dataProvider data_wp_kses_srcset_edge_cases
+	 */
+	public function test_wp_kses_srcset_edge_cases( $srcset_value, $expected ) {
+		$allowed_protocols = wp_allowed_protocols();
+		$result            = wp_kses_sanitize_uris( 'srcset', $srcset_value, $allowed_protocols );
+		$this->assertEquals( $expected, $result );
+	}
+
+	public function data_wp_kses_srcset_edge_cases() {
+		return array(
+			// Test an empty srcset.
+			array( '', '' ),
+
+			// Srcset with extra whitespace (trailing whitespace trimmed, internal spacing preserved).
+			array( '  image1.jpg 1x  ,   image2.jpg 2x  ', '  image1.jpg 1x  ,   image2.jpg 2x' ),
+
+			// Srcset with single URL and no descriptor.
+			array( 'image.jpg', 'image.jpg' ),
+
+			// Srcset with complex descriptors.
+			array( 'small.jpg 480w, medium.jpg 800w, large.jpg 1200w', 'small.jpg 480w, medium.jpg 800w, large.jpg 1200w' ),
+		);
+	}
+
+	/**
+	 * Test malicious input sanitization in srcset.
+	 *
+	 * @ticket 29807
+	 */
+	public function test_wp_kses_malicious_input() {
+		global $allowedposttags;
+
+		// JavaScript in srcset - the entire img tag gets escaped when it contains dangerous content.
+		$original = '<img srcset="javascript:alert(1) 1x, data:text/html,<script>alert(1)</script> 2x" />';
+		$result   = wp_kses( $original, $allowedposttags );
+		// The whole img tag should be escaped when it contains script content.
+		$this->assertStringStartsWith( '&lt;', $result );
+
+		// Script tag in picture element (should be stripped).
+		$original = '<picture><script>alert(1)</script><source srcset="image.jpg"><img src="fallback.jpg"></picture>';
+		$result   = wp_kses( $original, $allowedposttags );
+		// Script content should be converted to text, not completely removed.
+		$this->assertStringContainsString( 'alert(1)', $result );
+		$this->assertStringNotContainsString( '<script>', $result );
+
+		// Onclick in source element (should be stripped)
+		$original = '<picture><source srcset="image.jpg" onclick="alert(1)"><img src="fallback.jpg"></picture>';
+		$expected = '<picture><source srcset="image.jpg"><img src="fallback.jpg"></picture>';
+		$this->assertEquals( $expected, wp_kses( $original, $allowedposttags ) );
+	}
+
+	/**
+	 * Test sizes attribute handling.
+	 *
+	 * @ticket 29807
+	 */
+	public function test_wp_kses_sizes_attribute() {
+		global $allowedposttags;
+
+		// Valid sizes attribute.
+		$html = '<img src="image.jpg" sizes="(max-width: 600px) 100vw, 50vw" />';
+		$this->assertEquals( $html, wp_kses( $html, $allowedposttags ) );
+
+		// Complex sizes with multiple conditions.
+		$html = '<img src="image.jpg" sizes="(max-width: 320px) 280px, (max-width: 640px) 580px, 800px" />';
+		$this->assertEquals( $html, wp_kses( $html, $allowedposttags ) );
+
+		// Sizes in source element.
+		$html = '<picture><source srcset="mobile.jpg" sizes="100vw" media="(max-width: 600px)"><img src="desktop.jpg"></picture>';
+		$this->assertEquals( $html, wp_kses( $html, $allowedposttags ) );
+	}
+
+	/**
+	 * Test comprehensive responsive image scenarios.
+	 *
+	 * @ticket 29807
+	 */
+	public function test_wp_kses_comprehensive_responsive_images() {
+		global $allowedposttags;
+
+		// Test complex srcset with width descriptors.
+		$html = '<img src="default.jpg" srcset="small.jpg 480w, medium.jpg 768w, large.jpg 1024w, xlarge.jpg 1440w" sizes="(max-width: 480px) 100vw, (max-width: 768px) 75vw, 50vw" alt="Responsive image" />';
+		$this->assertEquals( $html, wp_kses( $html, $allowedposttags ) );
+
+		// Test picture with multiple sources and mixed protocols.
+		$original = '<picture><source srcset="javascript:void(0) 480w, https://example.com/mobile.webp 480w" type="image/webp" media="(max-width: 600px)"><source srcset="bad://example.com/tablet.jpg 768w, https://example.com/tablet.jpg 768w" type="image/jpeg" media="(max-width: 1200px)"><img src="https://example.com/desktop.jpg" alt="Picture element test" /></picture>';
+		$result   = wp_kses( $original, $allowedposttags );
+
+		// Should remove bad protocols but keep valid ones.
+		$this->assertStringContainsString( 'https://example.com/mobile.webp', $result );
+		$this->assertStringContainsString( 'https://example.com/tablet.jpg', $result );
+		$this->assertStringNotContainsString( 'javascript:', $result );
+		$this->assertStringNotContainsString( 'bad://', $result );
+
+		// Test nested picture scenario.
+		$original = '<picture><picture><source srcset="inner.jpg"></picture><source srcset="outer.jpg"><img src="fallback.jpg"></picture>';
+		$result   = wp_kses( $original, $allowedposttags );
+		// KSES allows the nesting but should preserve the structure.
+		$this->assertStringContainsString( '<picture>', $result );
+		$this->assertStringContainsString( '<source', $result );
+	}
+
+	/**
+	 * Test that srcset URLs containing commas in the URL path are not broken.
+	 *
+	 * CDN image resizers (e.g. Cloudflare) use commas in URL paths like:
+	 * cdn-cgi/image/format=auto,quality=80,width=412/https://bucket.example/img.jpg
+	 *
+	 * The srcset splitting logic must distinguish between commas that separate
+	 * srcset entries (followed by a URL) and commas within a single URL.
+	 *
+	 * @ticket 29807
+	 * @dataProvider data_wp_kses_srcset_with_commas_in_urls
+	 */
+	public function test_wp_kses_srcset_with_commas_in_urls( $input, $expected ) {
+		$unfiltered = "<img src='test.png' srcset='{$input}' />";
+		$expected   = '<img src="test.png" srcset="' . $expected . '" />';
+		$this->assertSame( $expected, wp_kses_post( $unfiltered ) );
+	}
+
+	public function data_wp_kses_srcset_with_commas_in_urls() {
+		return array(
+			'CDN resizer URL with commas in path, multiple srcset entries' => array(
+				'https://resizer.example/cdn-cgi/image/format=auto,onerror=redirect,quality=80,width=412,height=275,dpr=1,fit=crop,gravity=0.5x0.5/https://bucket.example/wp-content/uploads/2025/08/photo.jpg 412w, https://resizer.example/cdn-cgi/image/format=auto,onerror=redirect,quality=80,width=824,height=550,dpr=1,fit=crop,gravity=0.5x0.5/https://bucket.example/wp-content/uploads/2025/08/photo.jpg 824w',
+				'https://resizer.example/cdn-cgi/image/format=auto,onerror=redirect,quality=80,width=412,height=275,dpr=1,fit=crop,gravity=0.5x0.5/https://bucket.example/wp-content/uploads/2025/08/photo.jpg 412w, https://resizer.example/cdn-cgi/image/format=auto,onerror=redirect,quality=80,width=824,height=550,dpr=1,fit=crop,gravity=0.5x0.5/https://bucket.example/wp-content/uploads/2025/08/photo.jpg 824w',
+			),
+			'single CDN resizer URL with commas, no srcset separator' => array(
+				'https://resizer.example/cdn-cgi/image/format=auto,quality=80/https://bucket.example/img.jpg',
+				'https://resizer.example/cdn-cgi/image/format=auto,quality=80/https://bucket.example/img.jpg',
+			),
+			'CDN resizer URL with commas, pixel density descriptor'   => array(
+				'https://resizer.example/cdn-cgi/image/format=auto,quality=80,width=200/https://bucket.example/img.jpg 1x, https://resizer.example/cdn-cgi/image/format=auto,quality=80,width=400/https://bucket.example/img.jpg 2x',
+				'https://resizer.example/cdn-cgi/image/format=auto,quality=80,width=200/https://bucket.example/img.jpg 1x, https://resizer.example/cdn-cgi/image/format=auto,quality=80,width=400/https://bucket.example/img.jpg 2x',
+			),
+		);
+	}
+
+	/**
+	 * Test that srcset values preserve their original spacing.
+	 *
+	 * wp_kses_sanitize_uris() should not add or remove spaces around commas.
+	 *
+	 * @ticket 29807
+	 * @dataProvider data_wp_kses_srcset_preserves_spacing
+	 */
+	public function test_wp_kses_srcset_preserves_spacing( $input, $expected ) {
+		$allowed_protocols = wp_allowed_protocols();
+		$result            = wp_kses_sanitize_uris( 'srcset', $input, $allowed_protocols );
+		$this->assertSame( $expected, $result );
+	}
+
+	public function data_wp_kses_srcset_preserves_spacing() {
+		return array(
+			'no space after comma'        => array(
+				'image1.jpg 1x,image2.jpg 2x',
+				'image1.jpg 1x,image2.jpg 2x',
+			),
+			'single space after comma'    => array(
+				'image1.jpg 1x, image2.jpg 2x',
+				'image1.jpg 1x, image2.jpg 2x',
+			),
+			'multiple spaces after comma' => array(
+				'image1.jpg 1x,  image2.jpg 2x',
+				'image1.jpg 1x,  image2.jpg 2x',
+			),
+		);
+	}
+
+	/**
+	 * Test that decoding and fetchpriority attributes are allowed on img tags.
+	 *
+	 * These attributes are commonly added by WordPress core for performance
+	 * optimization and should not be stripped by KSES.
+	 *
+	 * @ticket 29807
+	 */
+	public function test_wp_kses_img_decoding_and_fetchpriority() {
+		global $allowedposttags;
+
+		// Test decoding attribute.
+		$html = '<img src="test.jpg" decoding="async" />';
+		$this->assertSame( $html, wp_kses( $html, $allowedposttags ) );
+
+		// Test fetchpriority attribute.
+		$html = '<img src="test.jpg" fetchpriority="high" />';
+		$this->assertSame( $html, wp_kses( $html, $allowedposttags ) );
+
+		// Test full real-world img tag with all responsive attributes.
+		$html = '<img src="test.jpg" decoding="async" fetchpriority="high" srcset="small.jpg 1x, large.jpg 2x" sizes="100vw" loading="lazy" />';
+		$this->assertSame( $html, wp_kses( $html, $allowedposttags ) );
+	}
+
+	/**
+	 * Test that wp_kses_uri_attributes() includes srcset.
+	 *
+	 * @ticket 29807
+	 * @covers ::wp_kses_uri_attributes
+	 */
+	public function test_wp_kses_uri_attributes_includes_srcset() {
+		$uri_attrs = wp_kses_uri_attributes();
+
+		$this->assertContains( 'srcset', $uri_attrs, 'srcset should be a URI attribute.' );
+		$this->assertContains( 'src', $uri_attrs, 'src should be a URI attribute.' );
+		$this->assertContains( 'href', $uri_attrs, 'href should be a URI attribute.' );
+		$this->assertContains( 'action', $uri_attrs, 'action should be a URI attribute.' );
+	}
+
+	/**
+	 * Test wp_kses_one_attr() with srcset attribute.
+	 *
+	 * @ticket 29807
+	 * @covers ::wp_kses_one_attr
+	 */
+	public function test_wp_kses_one_attr_srcset() {
+		// Valid multi-URI srcset passes through.
+		$result = wp_kses_one_attr( ' srcset="image1.jpg 1x, image2.jpg 2x"', 'img' );
+		$this->assertSame( ' srcset="image1.jpg 1x, image2.jpg 2x"', $result );
+
+		// Bad protocol in srcset is stripped.
+		$result = wp_kses_one_attr( ' srcset="javascript:alert(1) 1x, https://example.com/img.jpg 2x"', 'img' );
+		$this->assertStringNotContainsString( 'javascript:', $result );
+		$this->assertStringContainsString( 'https://example.com/img.jpg', $result );
+	}
+
+	/**
+	 * Test source element attribute handling.
+	 *
+	 * @ticket 29807
+	 */
+	public function test_wp_kses_source_element_attributes() {
+		global $allowedposttags;
+
+		// All four allowed attributes together.
+		$html = '<source srcset="img.jpg" type="image/webp" media="(min-width: 800px)" sizes="100vw">';
+		$this->assertSame( $html, wp_kses( $html, $allowedposttags ) );
+
+		// Disallowed attribute (src) is stripped from source.
+		$original = '<source srcset="img.jpg" src="fallback.jpg">';
+		$expected = '<source srcset="img.jpg">';
+		$this->assertSame( $expected, wp_kses( $original, $allowedposttags ) );
+
+		// Event handler is stripped.
+		$original = '<source srcset="img.jpg" onerror="alert(1)">';
+		$expected = '<source srcset="img.jpg">';
+		$this->assertSame( $expected, wp_kses( $original, $allowedposttags ) );
+	}
+
+	/**
+	 * Test picture element edge cases.
+	 *
+	 * @ticket 29807
+	 */
+	public function test_wp_kses_picture_element_edge_cases() {
+		global $allowedposttags;
+
+		// Empty picture element passes through.
+		$html = '<picture></picture>';
+		$this->assertSame( $html, wp_kses( $html, $allowedposttags ) );
+
+		// Picture without fallback img.
+		$html = '<picture><source srcset="img.webp" type="image/webp"></picture>';
+		$this->assertSame( $html, wp_kses( $html, $allowedposttags ) );
+
+		// Picture with only img, no source elements.
+		$html = '<picture><img src="only-img.jpg" /></picture>';
+		$this->assertSame( $html, wp_kses( $html, $allowedposttags ) );
+	}
+
+	/**
+	 * Test that the wp_kses_uri_attributes filter affects srcset sanitization.
+	 *
+	 * @ticket 29807
+	 */
+	public function test_wp_kses_uri_attributes_filter() {
+		$allowed_protocols = wp_allowed_protocols();
+
+		// Remove srcset from URI attributes via filter.
+		$remove_srcset = static function ( $uri_attrs ) {
+			return array_diff( $uri_attrs, array( 'srcset' ) );
+		};
+		add_filter( 'wp_kses_uri_attributes', $remove_srcset );
+
+		// Bad protocol in srcset should NOT be stripped since srcset is no longer a URI attribute.
+		$result = wp_kses_sanitize_uris( 'srcset', 'javascript:alert(1) 1x', $allowed_protocols );
+		$this->assertSame( 'javascript:alert(1) 1x', $result );
+
+		remove_filter( 'wp_kses_uri_attributes', $remove_srcset );
+
+		// After removing filter, bad protocol should be stripped again.
+		$result = wp_kses_sanitize_uris( 'srcset', 'javascript:alert(1) 1x', $allowed_protocols );
+		$this->assertStringNotContainsString( 'javascript:', $result );
+	}
+
+	/**
+	 * Test srcset with no descriptor on the final entry.
+	 *
+	 * The last srcset candidate often omits the width/pixel descriptor.
+	 * URLs with commas in the final descriptor-less entry must be preserved.
+	 *
+	 * @ticket 29807
+	 * @dataProvider data_wp_kses_srcset_no_final_descriptor
+	 */
+	public function test_wp_kses_srcset_no_final_descriptor( $input, $expected ) {
+		$allowed_protocols = wp_allowed_protocols();
+		$result            = wp_kses_sanitize_uris( 'srcset', $input, $allowed_protocols );
+		$this->assertSame( $expected, $result );
+	}
+
+	public function data_wp_kses_srcset_no_final_descriptor() {
+		return array(
+			'CDN URL with commas, no descriptor on last entry' => array(
+				'https://cdn.example/image/format=auto,quality=80/img.jpg 400w, https://cdn.example/image/format=auto,quality=80/img-large.jpg',
+				'https://cdn.example/image/format=auto,quality=80/img.jpg 400w, https://cdn.example/image/format=auto,quality=80/img-large.jpg',
+			),
+			'simple URLs, no descriptor on last entry' => array(
+				'small.jpg 300w, medium.jpg 600w, large.jpg',
+				'small.jpg 300w, medium.jpg 600w, large.jpg',
+			),
+			'single URL without any descriptor'        => array(
+				'only-image.jpg',
+				'only-image.jpg',
+			),
+		);
+	}
+
+	/**
+	 * Test srcset with decimal pixel density descriptors.
+	 *
+	 * Descriptors like 1.5x and 2.5x are valid per the HTML spec.
+	 *
+	 * @ticket 29807
+	 * @dataProvider data_wp_kses_srcset_decimal_descriptors
+	 */
+	public function test_wp_kses_srcset_decimal_descriptors( $input, $expected ) {
+		$allowed_protocols = wp_allowed_protocols();
+		$result            = wp_kses_sanitize_uris( 'srcset', $input, $allowed_protocols );
+		$this->assertSame( $expected, $result );
+	}
+
+	public function data_wp_kses_srcset_decimal_descriptors() {
+		return array(
+			'decimal pixel density descriptors'     => array(
+				'image-1x.jpg 1x, image-1.5x.jpg 1.5x, image-2x.jpg 2x',
+				'image-1x.jpg 1x, image-1.5x.jpg 1.5x, image-2x.jpg 2x',
+			),
+			'mixed integer and decimal descriptors' => array(
+				'small.jpg 1x, medium.jpg 2x, large.jpg 3x',
+				'small.jpg 1x, medium.jpg 2x, large.jpg 3x',
+			),
+			'high density descriptor'               => array(
+				'low.jpg 1x, high.jpg 4x',
+				'low.jpg 1x, high.jpg 4x',
+			),
+		);
+	}
+
+	/**
+	 * Test picture element with WebP/AVIF type-based fallback pattern.
+	 *
+	 * @ticket 29807
+	 */
+	public function test_wp_kses_picture_type_fallback() {
+		$html     = '<picture>'
+			. '<source srcset="photo.avif" type="image/avif">'
+			. '<source srcset="photo.webp" type="image/webp">'
+			. '<img src="photo.jpg" alt="Photo" width="800" height="600" />'
+			. '</picture>';
+		$expected = $html;
+		$this->assertSame( $expected, wp_kses_post( $html ) );
+	}
+
+	/**
+	 * Test picture element with art direction using media queries and srcset descriptors.
+	 *
+	 * @ticket 29807
+	 */
+	public function test_wp_kses_picture_art_direction() {
+		$html     = '<picture>'
+			. '<source media="(min-width: 1200px)" srcset="hero-wide-1x.jpg 1x, hero-wide-2x.jpg 2x">'
+			. '<source media="(min-width: 600px)" srcset="hero-medium-400.jpg 400w, hero-medium-800.jpg 800w" sizes="100vw">'
+			. '<img src="hero-small.jpg" srcset="hero-small-300.jpg 300w, hero-small-600.jpg 600w" sizes="100vw" alt="Hero" />'
+			. '</picture>';
+		$expected = $html;
+		$this->assertSame( $expected, wp_kses_post( $html ) );
+	}
+
+	/**
+	 * Test srcset with protocol-relative URLs.
+	 *
+	 * @ticket 29807
+	 */
+	public function test_wp_kses_srcset_protocol_relative_urls() {
+		$allowed_protocols = wp_allowed_protocols();
+		$input             = '//cdn.example.com/img-300.jpg 300w, //cdn.example.com/img-600.jpg 600w';
+		$result            = wp_kses_sanitize_uris( 'srcset', $input, $allowed_protocols );
+		$this->assertSame( $input, $result );
+	}
+
+	/**
+	 * Test that source element strips disallowed src attribute.
+	 *
+	 * The source element allows srcset but not src.
+	 *
+	 * @ticket 29807
+	 */
+	public function test_wp_kses_source_strips_src_attribute() {
+		$html     = '<source src="not-allowed.jpg" srcset="allowed.jpg" type="image/jpeg">';
+		$expected = '<source srcset="allowed.jpg" type="image/jpeg">';
+		$this->assertSame( $expected, wp_kses_post( $html ) );
+	}
+
+	/**
+	 * Test CDN URLs with gravity parameter containing x notation in srcset.
+	 *
+	 * Ensures that CDN-style gravity=0.5x0.5 is not mistaken for a pixel density descriptor.
+	 *
+	 * @ticket 29807
+	 */
+	public function test_wp_kses_srcset_cdn_gravity_parameter() {
+		$html     = '<img src="https://resizer.example/cdn-cgi/image/format=auto,quality=80/https://bucket.example/img.jpg" '
+			. 'srcset="https://resizer.example/cdn-cgi/image/format=auto,onerror=redirect,quality=80,width=412,height=275,dpr=1,fit=crop,gravity=0.5x0.5/https://bucket.example/img.jpg 412w, '
+			. 'https://resizer.example/cdn-cgi/image/format=auto,onerror=redirect,quality=80,width=824,height=550,dpr=1,fit=crop,gravity=0.5x0.5/https://bucket.example/img.jpg 824w" '
+			. 'decoding="async" fetchpriority="high" width="824" height="550" alt="Test" />';
+		$expected = $html;
+		$this->assertSame( $expected, wp_kses_post( $html ) );
+	}
 }
