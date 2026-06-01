@@ -7098,6 +7098,10 @@ class Tests_Theme_wpThemeJson extends WP_UnitTestCase {
 
 	/**
 	 * Test that block custom states (e.g. @current) are processed correctly.
+	 *
+	 * @covers WP_Theme_JSON::get_stylesheet
+	 *
+	 * @ticket 64806
 	 */
 	public function test_block_custom_states_are_processed() {
 		// Only @current styles, no base block styles, so we can assert the
@@ -7127,6 +7131,10 @@ class Tests_Theme_wpThemeJson extends WP_UnitTestCase {
 
 	/**
 	 * Test that block custom states compound correctly with pseudo-selectors (e.g. @current + :hover).
+	 *
+	 * @covers WP_Theme_JSON::get_stylesheet
+	 *
+	 * @ticket 64806
 	 */
 	public function test_block_custom_states_compound_with_pseudo_selectors() {
 		$theme_json = new WP_Theme_JSON(
@@ -7166,6 +7174,10 @@ class Tests_Theme_wpThemeJson extends WP_UnitTestCase {
 	/**
 	 * Test that non-whitelisted custom states are ignored, and that custom states
 	 * are ignored on blocks that do not declare support for them.
+	 *
+	 * @covers WP_Theme_JSON::get_stylesheet
+	 *
+	 * @ticket 64806
 	 */
 	public function test_block_custom_states_ignores_non_whitelisted() {
 		// A non-whitelisted state key on a block that supports custom states.
@@ -7224,6 +7236,10 @@ class Tests_Theme_wpThemeJson extends WP_UnitTestCase {
 	/**
 	 * Test that core/navigation-submenu supports @current and its pseudo-selectors
 	 * independently from core/navigation-link, using its own CSS selector.
+	 *
+	 * @covers WP_Theme_JSON::get_stylesheet
+	 *
+	 * @ticket 64806
 	 */
 	public function test_block_custom_states_navigation_submenu() {
 		$theme_json = new WP_Theme_JSON(
