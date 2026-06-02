@@ -108,7 +108,69 @@
 		if ( adminBarLogout ) {
 			adminBarLogout.addEventListener( 'click', emptySessionStorage );
 		}
+
+		// Toggle toolbar visibility with Ctrl+Shift+F keyboard shortcut (frontend only).
+		if ( ! document.body.classList.contains( 'wp-admin' ) ) {
+			document.addEventListener( 'keydown', function( event ) {
+				if ( event.which !== 70 || ! event.ctrlKey || ! event.shiftKey || event.altKey || event.metaKey ) { // Ctrl+Shift+F.
+					return;
+				}
+
+				event.preventDefault();
+				toggleToolbar( adminBar );
+			} );
+		}
 	} );
+
+	/**
+	 * Toggle the toolbar visibility.
+	 *
+	 * Slides the toolbar out of view and adjusts page spacing by toggling
+	 * the `wp-toolbar-hidden` class on the document element.
+	 *
+	 * @since TBD
+	 *
+	 * @param {HTMLElement} adminBar The admin bar element.
+	 */
+	function toggleToolbar( adminBar ) {
+		var isHidden = document.documentElement.classList.toggle( 'wp-toolbar-hidden' );
+
+		adminBar.setAttribute( 'aria-hidden', isHidden ? 'true' : 'false' );
+		announceToolbarState( isHidden );
+	}
+
+	/**
+	 * Announce toolbar visibility state to screen readers.
+	 *
+	 * @since TBD
+	 *
+	 * @param {boolean} isHidden Whether the toolbar is hidden.
+	 */
+	function announceToolbarState( isHidden ) {
+		var message = isHidden ? window.wpAdminBarL10n.toolbarHidden : window.wpAdminBarL10n.toolbarVisible,
+			el;
+
+		if ( ! message ) {
+			return;
+		}
+
+		el = document.getElementById( 'wp-toolbar-announce' );
+
+		if ( ! el ) {
+			el = document.createElement( 'div' );
+			el.id = 'wp-toolbar-announce';
+			el.className = 'screen-reader-text';
+			el.setAttribute( 'role', 'status' );
+			el.setAttribute( 'aria-live', 'polite' );
+			document.body.appendChild( el );
+		}
+
+		// Clear then set to ensure screen readers re-announce.
+		el.textContent = '';
+		setTimeout( function() {
+			el.textContent = message;
+		}, 100 );
+	}
 
 	/**
 	 * Remove hover class for top level menu item when escape is pressed.
