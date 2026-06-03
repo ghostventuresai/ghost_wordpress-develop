@@ -230,18 +230,12 @@ wp_localize_script(
 			'confirmDelete' => __( "Are you sure you want to delete this theme?\n\nClick 'Cancel' to go back, 'OK' to confirm the delete." ),
 			'adminUrl'      => parse_url( admin_url(), PHP_URL_PATH ),
 		),
-		'l10n'     => array(
-			'addNew'        => __( 'Add Theme' ),
-			'search'        => __( 'Search installed themes' ),
-			/* translators: %d: Number of themes. */
-			'themesFound'   => __( 'Number of Themes found: %d' ),
-			'noThemesFound' => __( 'No themes found. Try a different search.' ),
-		),
 	)
 );
 
 add_thickbox();
 wp_enqueue_script( 'theme' );
+wp_set_script_translations( 'theme' );
 wp_enqueue_script( 'updates' );
 
 require_once ABSPATH . 'wp-admin/admin-header.php';
