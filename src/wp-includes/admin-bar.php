@@ -276,12 +276,24 @@ function wp_admin_bar_my_account_item( $wp_admin_bar ) {
 	/* translators: %s: Current user's display name. */
 	$howdy = sprintf( __( 'Howdy, %s' ), '<span class="display-name">' . wp_get_current_user()->display_name . '</span>' );
 
-	$avatar = get_avatar( $user_id, 26 );
+	$avatar = get_avatar( $user_id, 28 );
+
+	/*
+	 * When an avatar is present, show only the avatar in the toolbar and keep the
+	 * greeting available to assistive technologies as the link's accessible name.
+	 * Without an avatar, fall back to the visible greeting.
+	 */
+	if ( $avatar ) {
+		$title = $avatar . '<span class="screen-reader-text">' . $howdy . '</span>';
+	} else {
+		$title = $howdy;
+	}
+
 	$wp_admin_bar->add_node(
 		array(
 			'id'     => 'my-account',
 			'parent' => 'top-secondary',
-			'title'  => $howdy . $avatar,
+			'title'  => $title,
 			'href'   => $profile_url,
 			'meta'   => array(
 				'class'      => empty( $avatar ) ? '' : 'with-avatar',
@@ -385,15 +397,22 @@ function wp_admin_bar_site_menu( $wp_admin_bar ) {
 	}
 
 	$title = wp_html_excerpt( $blogname, 40, '&hellip;' );
+	$meta  = array(
+		'menu_title' => $title,
+	);
+
+	$site_icon_url = get_site_icon_url( 64 );
+	if ( $site_icon_url ) {
+		$title          = '<img class="site-icon" src="' . esc_url( $site_icon_url ) . '" alt="" />' . $title;
+		$meta['class']  = 'has-site-icon';
+	}
 
 	$wp_admin_bar->add_node(
 		array(
 			'id'    => 'site-name',
 			'title' => $title,
 			'href'  => ( is_admin() || ! current_user_can( 'read' ) ) ? home_url( '/' ) : admin_url(),
-			'meta'  => array(
-				'menu_title' => $title,
-			),
+			'meta'  => $meta,
 		)
 	);
 
@@ -987,15 +1006,37 @@ function wp_admin_bar_command_palette_menu( WP_Admin_Bar $wp_admin_bar ): void {
 		wp_json_encode( $shortcut_labels['appleOS'], JSON_HEX_TAG | JSON_UNESCAPED_SLASHES )
 	);
 	$script  .= "\n//# sourceURL=" . rawurlencode( __FUNCTION__ );
+	$wp_admin_bar->add_group(
+		array(
+			'id'   => 'command-palette-group',
+			'meta' => array(
+				'class' => 'ab-command-palette hide-if-no-js',
+			),
+		)
+	);
 	$wp_admin_bar->add_node(
 		array(
-			'id'    => 'command-palette',
-			'title' => $title,
-			'href'  => '#',
-			'meta'  => array(
-				'class'   => 'hide-if-no-js',
+			'parent' => 'command-palette-group',
+			'id'     => 'command-palette',
+			'title'  => $title,
+			'href'   => '#',
+			'meta'   => array(
 				'onclick' => 'wp.data.dispatch( "core/commands" ).open(); return false;',
 				'html'    => wp_get_inline_script_tag( $script ),
+			),
+		)
+	);
+
+	// Duplicate into top-secondary for mobile viewport.
+	$wp_admin_bar->add_node(
+		array(
+			'parent' => 'top-secondary',
+			'id'     => 'mobile-command-palette',
+			'title'  => $title,
+			'href'   => '#',
+			'meta'   => array(
+				'class'   => 'hide-if-no-js',
+				'onclick' => 'wp.data.dispatch( "core/commands" ).open(); return false;',
 			),
 		)
 	);
@@ -1112,7 +1153,8 @@ function wp_admin_bar_comments_menu( $wp_admin_bar ) {
 		number_format_i18n( $awaiting_mod )
 	);
 
-	$icon   = '<span class="ab-icon" aria-hidden="true"></span>';
+	// Show a text label in the toolbar instead of an icon.
+	$icon   = '<span class="ab-label" aria-hidden="true">' . __( 'Comments' ) . '</span> ';
 	$title  = '<span class="ab-label awaiting-mod pending-count count-' . $awaiting_mod . '" aria-hidden="true">' . number_format_i18n( $awaiting_mod ) . '</span>';
 	$title .= '<span class="screen-reader-text comments-in-moderation-text">' . $awaiting_text . '</span>';
 
@@ -1121,6 +1163,15 @@ function wp_admin_bar_comments_menu( $wp_admin_bar ) {
 			'id'    => 'comments',
 			'title' => $icon . $title,
 			'href'  => admin_url( 'edit-comments.php' ),
+			'meta'  => array(
+				'menu_title' => $awaiting_mod > 0
+					? sprintf(
+						/* translators: %s: Number of comments awaiting moderation. */
+						__( 'Comments %s' ),
+						number_format_i18n( $awaiting_mod )
+					)
+					: __( 'Comments' ),
+			),
 		)
 	);
 }
@@ -1227,7 +1278,8 @@ function wp_admin_bar_updates_menu( $wp_admin_bar ) {
 		number_format_i18n( $update_data['counts']['total'] )
 	);
 
-	$icon   = '<span class="ab-icon" aria-hidden="true"></span>';
+	// Show a text label in the toolbar instead of an icon.
+	$icon   = '<span class="ab-label" aria-hidden="true">' . __( 'Updates' ) . '</span> ';
 	$title  = '<span class="ab-label" aria-hidden="true">' . number_format_i18n( $update_data['counts']['total'] ) . '</span>';
 	$title .= '<span class="screen-reader-text updates-available-text">' . $updates_text . '</span>';
 
@@ -1236,6 +1288,13 @@ function wp_admin_bar_updates_menu( $wp_admin_bar ) {
 			'id'    => 'updates',
 			'title' => $icon . $title,
 			'href'  => network_admin_url( 'update-core.php' ),
+			'meta'  => array(
+				'menu_title' => sprintf(
+					/* translators: %s: Number of updates available. */
+					__( 'Updates %s' ),
+					number_format_i18n( $update_data['counts']['total'] )
+				),
+			),
 		)
 	);
 }
@@ -1261,9 +1320,17 @@ function wp_admin_bar_search_menu( $wp_admin_bar ) {
 	$form .= '<input type="submit" class="adminbar-button" value="' . __( 'Search' ) . '" />';
 	$form .= '</form>';
 
+	$wp_admin_bar->add_group(
+		array(
+			'id'   => 'search-group',
+			'meta' => array(
+				'class' => 'ab-search',
+			),
+		)
+	);
 	$wp_admin_bar->add_node(
 		array(
-			'parent' => 'top-secondary',
+			'parent' => 'search-group',
 			'id'     => 'search',
 			'title'  => $form,
 			'meta'   => array(
@@ -1298,6 +1365,91 @@ function wp_admin_bar_recovery_mode_menu( $wp_admin_bar ) {
 			'href'   => $url,
 		)
 	);
+}
+
+/**
+ * Duplicate site and content-related shortcut menus (such as Updates and New)
+ * under the `site-name` menu and show them on mobile viewport, where
+ * the original shortcut menus are hidden to make room for the site title.
+ *
+ * @since 7.1.0
+ *
+ * @param WP_Admin_Bar $wp_admin_bar The WP_Admin_Bar instance.
+ */
+function wp_admin_bar_duplicate_shortcut_menus( $wp_admin_bar ) {
+	if ( ! $wp_admin_bar->get_node( 'site-name' ) ) {
+		return;
+	}
+
+	$shortcut_node_ids = array(
+		'site-editor',
+		'customize',
+		'updates',
+		'comments',
+		'new-content',
+		'edit',
+	);
+
+	$nodes = $wp_admin_bar->get_nodes();
+
+	$shortcut_nodes = array();
+	foreach ( $shortcut_node_ids as $node_id ) {
+		if ( isset( $nodes[ $node_id ] ) ) {
+			$shortcut_nodes[] = $nodes[ $node_id ];
+		}
+	}
+
+	if ( empty( $shortcut_nodes ) ) {
+		return;
+	}
+
+	$children_by_parent = array();
+	foreach ( $nodes as $node ) {
+		if ( ! empty( $node->parent ) ) {
+			$children_by_parent[ $node->parent ][] = $node;
+		}
+	}
+
+	$wp_admin_bar->add_group(
+		array(
+			'parent' => 'site-name',
+			'id'     => 'mobile-site-shortcuts',
+			'meta'   => array(
+				'class' => 'ab-sub-secondary',
+			),
+		)
+	);
+
+	foreach ( $shortcut_nodes as $node ) {
+		// Swap potentially icon-only markup for a plain text label
+		if ( ! empty( $node->meta['menu_title'] ) ) {
+			$node->title = $node->meta['menu_title'];
+		}
+		_wp_admin_bar_clone_subtree( $wp_admin_bar, $node, 'mobile-site-shortcuts', $children_by_parent );
+	}
+}
+
+/**
+ * Recursively clones a node and its descendants under a new parent.
+ *
+ * @since 7.1.0
+ * @access private
+ *
+ * @param WP_Admin_Bar $wp_admin_bar       The WP_Admin_Bar instance.
+ * @param object       $node               The original node to clone.
+ * @param string       $new_parent         The ID of the new parent node.
+ * @param array        $children_by_parent Map of parent id => array of child node objects.
+ */
+function _wp_admin_bar_clone_subtree( $wp_admin_bar, $node, $new_parent, $children_by_parent ) {
+	$new_id        = 'mobile-site-shortcut-' . $node->id;
+	$clone         = clone $node;
+	$clone->id     = $new_id;
+	$clone->parent = $new_parent;
+	$wp_admin_bar->add_node( $clone );
+
+	foreach ( $children_by_parent[ $node->id ] ?? array() as $child ) {
+		_wp_admin_bar_clone_subtree( $wp_admin_bar, $child, $new_id, $children_by_parent );
+	}
 }
 
 /**
