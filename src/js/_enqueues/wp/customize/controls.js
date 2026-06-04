@@ -6574,14 +6574,9 @@
 			 */
 
 			previewer.add( 'previewUrl', params.previewUrl ).setter( function( to ) {
-				var result = null, urlParser, queryParams, parsedAllowedUrl, parsedCandidateUrls = [];
+				var result = null, urlParser, queryParams, parsedAllowedUrl, matchedAllowedPath = '', parsedCandidateUrls = [];
 				urlParser = document.createElement( 'a' );
 				urlParser.href = to;
-
-				// Abort if URL is for admin or (static) files in wp-includes or wp-content.
-				if ( /\/wp-(admin|includes|content)(\/|$)/.test( urlParser.pathname ) ) {
-					return null;
-				}
 
 				// Remove state query params.
 				if ( urlParser.search.length > 1 ) {
@@ -6613,11 +6608,17 @@
 					return ! _.isUndefined( _.find( previewer.allowedUrls, function( allowedUrl ) {
 						parsedAllowedUrl.href = allowedUrl;
 						if ( urlParser.protocol === parsedAllowedUrl.protocol && urlParser.host === parsedAllowedUrl.host && 0 === urlParser.pathname.indexOf( parsedAllowedUrl.pathname.replace( /\/$/, '' ) ) ) {
+							matchedAllowedPath = parsedAllowedUrl.pathname.replace( /\/$/, '' );
 							result = parsedCandidateUrl.href;
 							return true;
 						}
 					} ) );
 				} );
+
+				// Disallow links to admin, includes, and content, unless the matching allowed URL itself contains such a path.
+				if ( result && /\/wp-(admin|includes|content)(\/|$)/.test( urlParser.pathname.substring( matchedAllowedPath.length ) ) ) {
+					return null;
+				}
 
 				return result;
 			});
