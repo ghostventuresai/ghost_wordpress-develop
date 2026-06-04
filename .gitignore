@@ -50,6 +50,7 @@ wp-tests-config.php
 /coverage
 /codecov
 codecov.*
+before.zip
 wordpress.zip
 wp-code-coverage-*.xml
 
