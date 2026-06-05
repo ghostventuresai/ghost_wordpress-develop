@@ -45,19 +45,25 @@ test.describe( 'Quick Draft', () => {
 		).toContainText( 'Test Draft Title' );
 	} );
 
-	test( 'Allows draft to be created without Title or Content', async ( {
+	test( 'Allows draft to be created with Content but without Title', async ( {
 		 admin,
 		 page
 	} ) => {
 		await admin.visitAdminPage( '/' );
 
-		// Wait for Save Draft button to appear and click it
-		const saveDraftButton = page.locator(
+		// Wait for Quick Draft content field to appear.
+		const draftContentField = page.locator(
 			'#quick-press'
-		).getByRole( 'button', { name: 'Save Draft' } );
+		).getByRole( 'textbox', { name: 'Content' } );
 
-		await expect( saveDraftButton ).toBeVisible();
-		await saveDraftButton.click();
+		await expect( draftContentField ).toBeVisible();
+
+		// Focus and fill in a title.
+		await draftContentField.fill( 'Test Draft Content' );
+
+		// Navigate to Save Draft button and press it.
+		await page.keyboard.press( 'Tab' );
+		await page.keyboard.press( 'Enter' );
 
 		// Check that new draft appears in Your Recent Drafts section
 		await expect(
@@ -70,5 +76,39 @@ test.describe( 'Quick Draft', () => {
 		await expect(
 			page.locator( '.type-post.status-draft .title' ).first()
 		).toContainText( 'Untitled' );
+	} );
+
+	test( 'Allows draft to be created with Title but without Content', async ( {
+		 admin,
+		 page
+	} ) => {
+		await admin.visitAdminPage( '/' );
+
+		// Wait for Quick Draft title field to appear.
+		const draftTitleField = page.locator(
+			'#quick-press'
+		).getByRole( 'textbox', { name: 'Title' } );
+
+		await expect( draftTitleField ).toBeVisible();
+
+		// Focus and fill in a title.
+		await draftTitleField.fill( 'Test Draft Title' );
+
+		// Navigate to Save Draft button and press it.
+		await page.keyboard.press( 'Tab' );
+		await page.keyboard.press( 'Tab' );
+		await page.keyboard.press( 'Enter' );
+
+		// Check that new draft appears in Your Recent Drafts section
+		await expect(
+			page.locator( '.drafts .draft-title' ).first().getByRole( 'link' )
+		).toHaveText( 'Test Draft Title' );
+
+		// Check that new draft appears in Posts page
+		await admin.visitAdminPage( '/edit.php' );
+
+		await expect(
+			page.locator( '.type-post.status-draft .title' ).first()
+		).toContainText( 'Test Draft Title' );
 	} );
 } );
