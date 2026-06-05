@@ -824,7 +824,13 @@ class WP_REST_View_Config_Controller extends WP_REST_Controller {
 						'labelPosition' => 'none',
 					),
 				),
-				'excerpt',
+				array(
+					'id'     => 'excerpt',
+					'layout' => array(
+						'type'          => 'panel',
+						'labelPosition' => 'top',
+					),
+				),
 				array(
 					'id'       => 'status',
 					'label'    => __( 'Status' ),
