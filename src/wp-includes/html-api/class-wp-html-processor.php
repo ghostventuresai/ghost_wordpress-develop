@@ -66,7 +66,7 @@
  * tags may be found with the shortest-matching breadcrumb query. That is,
  * `array( 'IMG' )` matches all IMG elements and `array( 'P', 'IMG' )`
  * matches all IMG elements directly inside a P element. To ensure that no
- * partial matches erroneously match it's possible to specify in a query
+ * partial matches erroneously match, it's possible to specify in a query
  * the full breadcrumb match all the way down from the root HTML element.
  *
  * Example:
@@ -340,6 +340,8 @@ class WP_HTML_Processor extends WP_HTML_Tag_Processor {
 	 * UTF-8 is the only allowed encoding. If working with a document that
 	 * isn't UTF-8, first convert the document to UTF-8, then pass in the
 	 * converted HTML.
+	 *
+	 * @since 6.7.0
 	 *
 	 * @param string      $html                    Input HTML document to process.
 	 * @param string|null $known_definite_encoding Optional. If provided, specifies the charset used
@@ -621,7 +623,7 @@ class WP_HTML_Processor extends WP_HTML_Tag_Processor {
 	 *
 	 * Various situations lead to parsing failure but this class will
 	 * return `false` in all those cases. To determine why something
-	 * failed it's possible to request the last error. This can be
+	 * failed, it's possible to request the last error. This can be
 	 * helpful to know to distinguish whether a given tag couldn't
 	 * be found or if content in the document caused the processor
 	 * to give up and abort processing.
@@ -957,7 +959,7 @@ class WP_HTML_Processor extends WP_HTML_Tag_Processor {
 	 * token, or if it will self-close on the next step.
 	 *
 	 * Most HTML elements expect a closer, such as a P element or
-	 * a DIV element. Others, like an IMG element are void and don't
+	 * a DIV element. Others, like an IMG element, are void and don't
 	 * have a closing tag. Special elements, such as SCRIPT and STYLE,
 	 * are treated just like void tags. Text nodes and self-closing
 	 * foreign content will also act just like a void tag, immediately
@@ -1340,7 +1342,7 @@ class WP_HTML_Processor extends WP_HTML_Tag_Processor {
 	 * Serializes the currently-matched token.
 	 *
 	 * This method produces a fully-normative HTML string for the currently-matched token,
-	 * if able. If not matched at any token or if the token doesn't correspond to any HTML
+	 * if able. If not matched at any token, or if the token doesn't correspond to any HTML,
 	 * it will return an empty string (for example, presumptuous end tags are ignored).
 	 *
 	 * @see static::serialize()
@@ -5208,7 +5210,7 @@ class WP_HTML_Processor extends WP_HTML_Tag_Processor {
 	 *
 	 * @throws Exception When unable to allocate requested bookmark.
 	 *
-	 * @return string|false Name of created bookmark, or false if unable to create.
+	 * @return string Name of created bookmark.
 	 */
 	private function bookmark_token() {
 		if ( ! parent::set_bookmark( ++$this->bookmark_counter ) ) {
