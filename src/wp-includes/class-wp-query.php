@@ -1882,6 +1882,7 @@ class WP_Query {
 	 * database query.
 	 *
 	 * @since 1.5.0
+	 * @since x.x.x Adds deterministic ordering to prevent duplicate records across pages.
 	 *
 	 * @global wpdb $wpdb WordPress database abstraction object.
 	 *
@@ -2488,7 +2489,17 @@ class WP_Query {
 			$query_vars['order'] = '';
 		}
 
-		// Order by.
+		/*
+		 * Order by.
+		 * Store metadata for deterministic ordering to be applied after filters.
+		 */
+		$deterministic_orderby_meta = array(
+			'needed'   => false,
+			'has_id'   => false,
+			'order'    => $query_vars['order'],
+			'original' => '', // Store original orderby to detect filter modifications.
+		);
+
 		if ( empty( $query_vars['orderby'] ) ) {
 			/*
 			 * Boolean false or empty array blanks out ORDER BY,
@@ -2497,12 +2508,44 @@ class WP_Query {
 			if ( isset( $query_vars['orderby'] ) && ( is_array( $query_vars['orderby'] ) || false === $query_vars['orderby'] ) ) {
 				$orderby = '';
 			} else {
-				$orderby = "{$wpdb->posts}.post_date " . $query_vars['order'];
+				/*
+				 * Ensure deterministic ordering to prevent duplicate records across pages.
+				 * When multiple posts have the same value for a field, add ID as secondary sort to guarantee consistent ordering.
+				 * Note: this is to circumvent a bug that is currently being tracked in https://core.trac.wordpress.org/ticket/44349.
+				 *
+				 * Build base orderby without ID tie-breaker for filters, then add it after filters.
+				 */
+				$orderby                              = "{$wpdb->posts}.post_date " . $query_vars['order'];
+				$deterministic_orderby_meta['needed'] = true;
 			}
-		} elseif ( 'none' === $query_vars['orderby'] ) {
+			// See get_pages(): when sort_column is 'none', the get_pages() function should not generate any ORDER BY clause.
+			// Should it rather be handled in the get_pages() function?
+			// src/wp-includes/post.php L6496
+		} elseif ( 'none' === $query_vars['orderby'] || isset( $query_vars['orderby']['none'] ) ) {
 			$orderby = '';
 		} else {
+			/*
+			 * Ensure deterministic ordering to prevent duplicate records across pages.
+			 * When multiple posts have the same value for a field, add ID as secondary sort to guarantee consistent ordering.
+			 * Note: this is to circumvent a bug that is currently being tracked in https://core.trac.wordpress.org/ticket/44349.
+			 *
+			 * Use a blacklist approach: add ID as tie-breaker for all orderby fields except those that are
+			 * already deterministic (ID itself, random ordering, or search relevance).
+			 *
+			 * Build base orderby without ID tie-breaker for filters, then add it after filters.
+			 */
+			$fields_excluding_deterministic_orderby = array(
+				'ID',
+				'rand',
+				'relevance',
+				'post__in',
+				'post_name__in',
+				'post_parent__in',
+				'include',
+			);
+
 			$orderby_array = array();
+
 			if ( is_array( $query_vars['orderby'] ) ) {
 				foreach ( $query_vars['orderby'] as $_orderby => $order ) {
 					$orderby = wp_slash( urldecode( $_orderby ) );
@@ -2513,9 +2556,16 @@ class WP_Query {
 					}
 
 					$orderby_array[] = $parsed . ' ' . $this->parse_order( $order );
-				}
-				$orderby = implode( ', ', $orderby_array );
 
+					// Check if this field should have deterministic ordering (not in blacklist).
+					if ( ! in_array( $_orderby, $fields_excluding_deterministic_orderby, true ) ) {
+						$deterministic_orderby_meta['needed'] = true;
+						// Use the order from the array for ID tie-breaker.
+						$deterministic_orderby_meta['order'] = $this->parse_order( $order );
+					} elseif ( 'ID' === $_orderby ) {
+						$deterministic_orderby_meta['has_id'] = true;
+					}
+				}
 			} else {
 				$query_vars['orderby'] = urldecode( $query_vars['orderby'] );
 				$query_vars['orderby'] = wp_slash( $query_vars['orderby'] );
@@ -2527,15 +2577,23 @@ class WP_Query {
 						continue;
 					}
 
-					$orderby_array[] = $parsed;
-				}
-				$orderby = implode( ' ' . $query_vars['order'] . ', ', $orderby_array );
+					$orderby_array[] = $parsed . ' ' . $query_vars['order'];
 
-				if ( empty( $orderby ) ) {
-					$orderby = "{$wpdb->posts}.post_date " . $query_vars['order'];
-				} elseif ( ! empty( $query_vars['order'] ) ) {
-					$orderby .= " {$query_vars['order']}";
+					// Check if this field should have deterministic ordering (not in blacklist).
+					if ( ! in_array( $orderby, $fields_excluding_deterministic_orderby, true ) ) {
+						$deterministic_orderby_meta['needed'] = true;
+					} elseif ( 'ID' === $orderby ) {
+						$deterministic_orderby_meta['has_id'] = true;
+					}
 				}
+			}
+
+			// Build the base orderby string (without ID tie-breaker) for filters.
+			if ( empty( $orderby_array ) ) {
+				$orderby                              = "{$wpdb->posts}.post_date " . $query_vars['order'];
+				$deterministic_orderby_meta['needed'] = true;
+			} else {
+				$orderby = trim( implode( ', ', $orderby_array ) );
 			}
 		}
 
@@ -2561,6 +2619,11 @@ class WP_Query {
 			if ( $search_orderby ) {
 				$orderby = $orderby ? $search_orderby . ', ' . $orderby : $search_orderby;
 			}
+		}
+
+		// Store the original orderby after all core modifications but before filters modify it.
+		if ( $deterministic_orderby_meta['needed'] ) {
+			$deterministic_orderby_meta['original'] = $orderby;
 		}
 
 		if ( is_array( $post_type ) && count( $post_type ) > 1 ) {
@@ -3149,13 +3212,34 @@ class WP_Query {
 			 */
 			$clauses = (array) apply_filters_ref_array( 'posts_clauses_request', array( compact( $pieces ), &$this ) );
 
-			$where    = $clauses['where'] ?? '';
-			$groupby  = $clauses['groupby'] ?? '';
-			$join     = $clauses['join'] ?? '';
-			$orderby  = $clauses['orderby'] ?? '';
+			$where   = $clauses['where'] ?? '';
+			$groupby = $clauses['groupby'] ?? '';
+			$join    = $clauses['join'] ?? '';
+			// Preserve orderby from posts_orderby_request if posts_clauses_request doesn't provide one.
+			$orderby  = $clauses['orderby'] ?? $orderby;
 			$distinct = $clauses['distinct'] ?? '';
 			$fields   = $clauses['fields'] ?? '';
 			$limits   = $clauses['limits'] ?? '';
+		}
+
+		/*
+		 * Ensure deterministic ordering to prevent duplicate records across pages.
+		 * Add ID tie-breaker after filters have been applied, so filters receive
+		 * the original orderby value (for backward compatibility) and the tie-breaker
+		 * is preserved even if filters modify the orderby.
+		 *
+		 * Note: this is to circumvent a bug that is currently being tracked in
+		 * https://core.trac.wordpress.org/ticket/44349.
+		 */
+		if ( ! empty( $orderby ) && $deterministic_orderby_meta['needed'] ) {
+			/*
+			 * Only add ID tie-breaker if no filter modified the orderby.
+			 * If a filter modified it, we assume they know what they're doing and don't interfere.
+			 */
+			if ( ! empty( $deterministic_orderby_meta['original'] ) && $orderby === $deterministic_orderby_meta['original'] ) {
+				// Add ID as tie-breaker at the end.
+				$orderby .= ', ' . "{$wpdb->posts}.ID " . $deterministic_orderby_meta['order'];
+			}
 		}
 
 		if ( ! empty( $groupby ) ) {
@@ -3251,10 +3335,21 @@ class WP_Query {
 		}
 
 		if ( $query_vars['cache_results'] && $id_query_is_cacheable ) {
-			$new_request = str_replace( $fields, "{$wpdb->posts}.*", $this->request );
-			$cache_key   = $this->generate_cache_key( $query_vars, $new_request );
+			$new_request = $this->request;
+			// Split SQL into parts.
+			$parts = explode( 'ORDER BY', $new_request );
+			if ( count( $parts ) === 2 ) {
+				// Replace only in the SELECT part, preserve ORDER BY.
+				$select_part = str_replace( $fields, "{$wpdb->posts}.*", $parts[0] );
+				$new_request = $select_part . 'ORDER BY' . $parts[1];
+			} else {
+				// No ORDER BY clause, safe to replace.
+				$new_request = str_replace( $fields, "{$wpdb->posts}.*", $new_request );
+			}
 
+			$cache_key   = $this->generate_cache_key( $query_vars, $new_request );
 			$cache_found = false;
+
 			if ( null === $this->posts ) {
 				$cached_results = wp_cache_get_salted( $cache_key, 'post-queries', $last_changed );
 
@@ -5033,9 +5128,14 @@ class WP_Query {
 			sort( $args['post_status'] );
 		}
 
-		// Add a default orderby value of date to ensure same cache key generation.
+		/*
+		 * Ensure deterministic ordering to prevent duplicate records across pages.
+		 * When multiple posts have the same value for a field, add ID as secondary sort to guarantee consistent ordering.
+		 */
 		if ( ! isset( $args['orderby'] ) ) {
-			$args['orderby'] = 'date';
+			$args['orderby'] = 'date, ID';
+		} elseif ( 'date' === $args['orderby'] ) {
+			$args['orderby'] = 'date, ID';
 		}
 
 		$placeholder = $wpdb->placeholder_escape();

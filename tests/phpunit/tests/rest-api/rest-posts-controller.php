@@ -1158,6 +1158,80 @@ class WP_Test_REST_Posts_Controller extends WP_Test_REST_Post_Type_Controller_Te
 		$this->assertErrorResponse( 'rest_no_search_term_defined', $response, 400 );
 	}
 
+	/**
+	 * Test that ID tie-breaker is added to final SQL query for deterministic ordering.
+	 *
+	 * This test verifies that the ID tie-breaker is present in the final SQL query,
+	 * even though filters receive the orderby without ID (for backward compatibility).
+	 *
+	 * @ticket xxxxx
+	 */
+	public function test_id_tie_breaker_in_final_sql_query() {
+		global $wpdb;
+
+		$identical_date = '2023-01-01 10:00:00';
+		$post_ids       = array();
+		for ( $i = 1; $i <= 5; $i++ ) {
+			$post_ids[] = self::factory()->post->create(
+				array(
+					'post_status' => 'publish',
+					'post_date'   => $identical_date,
+				)
+			);
+		}
+
+		/*
+		 * Capture the WP_Query instance via posts_clauses filter.
+		 * We use the same hook as other tests in this class (save_posts_clauses),
+		 * but we need to capture the query instance to access $query->request after execution.
+		 * The existing save_posts_clauses method stores clauses but not the query instance.
+		 */
+		$captured_query  = null;
+		$filter_callback = function ( $clauses, $query ) use ( &$captured_query ) {
+			/*
+			 * Short-circuit: only capture the query on the first call.
+			 * The posts_clauses filter may be called multiple times (e.g., for main query
+			 * and sub-queries), but we only need the main query instance once.
+			 */
+			if ( null === $captured_query ) {
+				$captured_query = $query;
+			}
+			return $clauses;
+		};
+		add_filter( 'posts_clauses', $filter_callback, 10, 2 );
+
+		$request = new WP_REST_Request( 'GET', '/wp/v2/posts' );
+		$request->set_param( 'order', 'desc' );
+		$request->set_param( 'per_page', 100 );
+
+		$response = rest_get_server()->dispatch( $request );
+
+		remove_filter( 'posts_clauses', $filter_callback );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertNotNull( $captured_query, 'WP_Query should be captured' );
+		$this->assertInstanceOf( 'WP_Query', $captured_query, 'Captured query should be a WP_Query instance' );
+
+		/** @var WP_Query $captured_query */
+		$sql         = $captured_query->request;
+		$posts_table = preg_quote( $wpdb->posts, '/' );
+
+		$orderby_pattern = '/ORDER\s+BY\s+.*' . $posts_table . '\.ID\s+(?:ASC|DESC)/i';
+		$this->assertMatchesRegularExpression(
+			$orderby_pattern,
+			$sql,
+			'Final SQL query should include ID tie-breaker in ORDER BY clause'
+		);
+
+		$this->assertCount( 1, $this->posts_clauses );
+		$filter_orderby = $this->posts_clauses[0]['orderby'];
+		$this->assertStringNotContainsString(
+			'ID',
+			$filter_orderby,
+			'Filters should receive orderby without ID tie-breaker for backward compatibility'
+		);
+	}
+
 	public function test_get_items_offset_query() {
 		$request = new WP_REST_Request( 'GET', '/wp/v2/posts' );
 		$request->set_param( 'per_page', self::$per_page );
