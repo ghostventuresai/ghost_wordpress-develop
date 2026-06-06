@@ -279,6 +279,50 @@ class Tests_Abilities_API_WpRegisterCoreAbilities extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Tests get-user output is normalized to the declared schema types.
+	 * @ticket 64146
+	 */
+	public function test_core_get_user_output_is_normalized_to_schema_types(): void {
+		$user_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+
+		wp_set_current_user( $user_id );
+
+		$ability = wp_get_ability( 'core/get-user' );
+
+		$result = $ability->execute(
+			array(
+				'id' => $user_id,
+			)
+		);
+
+		$this->assertIsArray( $result );
+		$this->assertIsInt( $result['id'] );
+		$this->assertIsString( $result['display_name'] );
+		$this->assertIsString( $result['description'] );
+		$this->assertIsString( $result['url'] );
+		$this->assertIsString( $result['link'] );
+		$this->assertIsString( $result['slug'] );
+		$this->assertIsString( $result['username'] );
+		$this->assertIsString( $result['email'] );
+		$this->assertIsString( $result['first_name'] );
+		$this->assertIsString( $result['last_name'] );
+		$this->assertIsString( $result['nickname'] );
+		$this->assertIsString( $result['locale'] );
+		$this->assertIsString( $result['registered_date'] );
+		$this->assertNotFalse( rest_parse_date( $result['registered_date'] ) );
+
+		$this->assertIsArray( $result['roles'] );
+		foreach ( $result['roles'] as $role ) {
+			$this->assertIsString( $role );
+		}
+
+		$this->assertIsArray( $result['avatar_urls'] );
+		foreach ( $result['avatar_urls'] as $avatar_url ) {
+			$this->assertIsString( $avatar_url );
+		}
+	}
+
+	/**
 	 * Tests executing the environment info ability.
 	 * @ticket 64146
 	 */
