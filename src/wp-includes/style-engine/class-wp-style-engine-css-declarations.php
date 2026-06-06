@@ -58,6 +58,10 @@ class WP_Style_Engine_CSS_Declarations {
 		if ( empty( $property ) ) {
 			return $this;
 		}
+		// Bails early if the value is not a string.
+		if ( ! is_string( $value ) ) {
+			return $this;
+		}
 
 		// Bail early if value is not a string. Prevents fatal errors from malformed block markup.
 		if ( ! is_string( $value ) ) {
