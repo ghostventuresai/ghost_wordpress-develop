@@ -760,7 +760,7 @@ function rest_handle_deprecated_argument( $function_name, $message, $version ) {
  * @param string|null $version       The version of WordPress where the message was added.
  */
 function rest_handle_doing_it_wrong( $function_name, $message, $version ) {
-	if ( ! WP_DEBUG || headers_sent() ) {
+	if ( ! WP_DEBUG ) {
 		return;
 	}
 
@@ -774,7 +774,26 @@ function rest_handle_doing_it_wrong( $function_name, $message, $version ) {
 		$string = sprintf( $string, $function_name, $message );
 	}
 
-	header( sprintf( 'X-WP-DoingItWrong: %s', $string ) );
+	if ( ! headers_sent() ) {
+		header( sprintf( 'X-WP-DoingItWrong: %s', $string ) );
+	}
+
+	if ( WP_DEBUG_LOG && ( error_reporting() & E_USER_NOTICE ) ) {
+		$backtrace              = debug_backtrace( DEBUG_BACKTRACE_IGNORE_ARGS, 20 );
+		$caller                 = '';
+		$normalized_content_dir = trailingslashit( wp_normalize_path( WP_CONTENT_DIR ) );
+		// Find the first caller outside of WordPress core (plugin or theme).
+		foreach ( $backtrace as $frame ) {
+			if ( isset( $frame['file'] ) && str_starts_with( wp_normalize_path( $frame['file'] ), $normalized_content_dir ) ) {
+				$caller = ' in ' . $frame['file'];
+				if ( isset( $frame['line'] ) ) {
+					$caller .= ' on line ' . $frame['line'];
+				}
+				break;
+			}
+		}
+		error_log( 'PHP Notice: ' . wp_strip_all_tags( $string ) . $caller );
+	}
 }
 
 /**
