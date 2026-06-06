@@ -47,6 +47,7 @@ class WP_HTML_Open_Elements {
 	 * This avoids frequent iteration over the stack.
 	 *
 	 * @since 6.4.0
+	 * @deprecated 7.1.0 Manage push/pop handlers externally.
 	 *
 	 * @var bool
 	 */
@@ -58,6 +59,7 @@ class WP_HTML_Open_Elements {
 	 * The function will be called with the popped item as its argument.
 	 *
 	 * @since 6.6.0
+	 * @deprecated 7.1.0 Manage push/pop handlers externally.
 	 *
 	 * @var Closure|null
 	 */
@@ -69,6 +71,7 @@ class WP_HTML_Open_Elements {
 	 * The function will be called with the pushed item as its argument.
 	 *
 	 * @since 6.6.0
+	 * @deprecated 7.1.0 Manage push/pop handlers externally.
 	 *
 	 * @var Closure|null
 	 */
@@ -81,10 +84,17 @@ class WP_HTML_Open_Elements {
 	 * The function will be called with the pushed item as its argument.
 	 *
 	 * @since 6.6.0
+	 * @deprecated 7.1.0 Manage push/pop handlers externally.
 	 *
 	 * @param Closure $handler The handler function.
 	 */
 	public function set_pop_handler( Closure $handler ): void {
+		_deprecated_function(
+			__METHOD__,
+			'7.1.0',
+			'Manage push/pop events from the HTML open-elements stack externally.'
+		);
+
 		$this->pop_handler = $handler;
 	}
 
@@ -95,10 +105,17 @@ class WP_HTML_Open_Elements {
 	 * The function will be called with the pushed item as its argument.
 	 *
 	 * @since 6.6.0
+	 * @deprecated 7.1.0 Manage push/pop handlers externally.
 	 *
 	 * @param Closure $handler The handler function.
 	 */
 	public function set_push_handler( Closure $handler ): void {
+		_deprecated_function(
+			__METHOD__,
+			'7.1.0',
+			'Manage push/pop events from the HTML open-elements stack externally.'
+		);
+
 		$this->push_handler = $handler;
 	}
 
@@ -529,15 +546,21 @@ class WP_HTML_Open_Elements {
 	 * Pops nodes off of the stack of open elements until an HTML tag with the given name has been popped.
 	 *
 	 * @since 6.4.0
+	 * @since 7.1.0 Returns all of the nodes popped from the stack.
 	 *
 	 * @see WP_HTML_Open_Elements::pop
 	 *
 	 * @param string $html_tag_name Name of tag that needs to be popped off of the stack of open elements.
-	 * @return bool Whether a tag of the given name was found and popped off of the stack of open elements.
+	 * @return WP_HTML_Token[] The nodes that were popped off of the stack of open elements.
 	 */
-	public function pop_until( string $html_tag_name ): bool {
+	public function pop_until( string $html_tag_name ): array {
+		$popped = array();
+
 		foreach ( $this->walk_up() as $item ) {
-			$this->pop();
+			$popped_item = $this->pop();
+			if ( null !== $popped_item ) {
+				$popped[] = $popped_item;
+			}
 
 			if ( 'html' !== $item->namespace ) {
 				continue;
@@ -547,15 +570,15 @@ class WP_HTML_Open_Elements {
 				'(internal: H1 through H6 - do not use)' === $html_tag_name &&
 				in_array( $item->node_name, array( 'H1', 'H2', 'H3', 'H4', 'H5', 'H6' ), true )
 			) {
-				return true;
+				return $popped;
 			}
 
 			if ( $html_tag_name === $item->node_name ) {
-				return true;
+				return $popped;
 			}
 		}
 
-		return false;
+		return $popped;
 	}
 
 	/**
@@ -578,9 +601,9 @@ class WP_HTML_Open_Elements {
 	 * @since 6.4.0
 	 *
 	 * @param WP_HTML_Token $token The node to remove from the stack of open elements.
-	 * @return bool Whether the node was found and removed from the stack of open elements.
+	 * @return WP_HTML_Token|null The node that was removed from the stack of open elements, or null if it was not found.
 	 */
-	public function remove_node( WP_HTML_Token $token ): bool {
+	public function remove_node( WP_HTML_Token $token ): ?WP_HTML_Token {
 		foreach ( $this->walk_up() as $position_from_end => $item ) {
 			if ( $token->bookmark_name !== $item->bookmark_name ) {
 				continue;
@@ -589,10 +612,10 @@ class WP_HTML_Open_Elements {
 			$position_from_start = $this->count() - $position_from_end - 1;
 			array_splice( $this->stack, $position_from_start, 1 );
 			$this->after_element_pop( $item );
-			return true;
+			return $item;
 		}
 
-		return false;
+		return null;
 	}
 
 
@@ -714,10 +737,6 @@ class WP_HTML_Open_Elements {
 				$this->has_p_in_button_scope = true;
 				break;
 		}
-
-		if ( null !== $this->push_handler ) {
-			call_user_func( $this->push_handler, $item );
-		}
 	}
 
 	/**
@@ -766,10 +785,6 @@ class WP_HTML_Open_Elements {
 				$this->has_p_in_button_scope = $this->has_element_in_button_scope( 'P' );
 				break;
 		}
-
-		if ( null !== $this->pop_handler ) {
-			call_user_func( $this->pop_handler, $item );
-		}
 	}
 
 	/**
@@ -782,8 +797,12 @@ class WP_HTML_Open_Elements {
 	 * @see https://html.spec.whatwg.org/multipage/parsing.html#clear-the-stack-back-to-a-table-context
 	 *
 	 * @since 6.7.0
+	 *
+	 * @return WP_HTML_Token[] The nodes that were popped off of the stack of open elements.
 	 */
-	public function clear_to_table_context(): void {
+	public function clear_to_table_context(): array {
+		$popped = array();
+
 		foreach ( $this->walk_up() as $item ) {
 			if (
 				'TABLE' === $item->node_name ||
@@ -792,8 +811,13 @@ class WP_HTML_Open_Elements {
 			) {
 				break;
 			}
-			$this->pop();
+			$popped_item = $this->pop();
+			if ( null !== $popped_item ) {
+				$popped[] = $popped_item;
+			}
 		}
+
+		return $popped;
 	}
 
 	/**
@@ -806,8 +830,12 @@ class WP_HTML_Open_Elements {
 	 * @see https://html.spec.whatwg.org/multipage/parsing.html#clear-the-stack-back-to-a-table-body-context
 	 *
 	 * @since 6.7.0
+	 *
+	 * @return WP_HTML_Token[] The nodes that were popped off of the stack of open elements.
 	 */
-	public function clear_to_table_body_context(): void {
+	public function clear_to_table_body_context(): array {
+		$popped = array();
+
 		foreach ( $this->walk_up() as $item ) {
 			if (
 				'TBODY' === $item->node_name ||
@@ -818,8 +846,13 @@ class WP_HTML_Open_Elements {
 			) {
 				break;
 			}
-			$this->pop();
+			$popped_item = $this->pop();
+			if ( null !== $popped_item ) {
+				$popped[] = $popped_item;
+			}
 		}
+
+		return $popped;
 	}
 
 	/**
@@ -832,8 +865,12 @@ class WP_HTML_Open_Elements {
 	 * @see https://html.spec.whatwg.org/multipage/parsing.html#clear-the-stack-back-to-a-table-row-context
 	 *
 	 * @since 6.7.0
+	 *
+	 * @return WP_HTML_Token[] The nodes that were popped off of the stack of open elements.
 	 */
-	public function clear_to_table_row_context(): void {
+	public function clear_to_table_row_context(): array {
+		$popped = array();
+
 		foreach ( $this->walk_up() as $item ) {
 			if (
 				'TR' === $item->node_name ||
@@ -842,8 +879,13 @@ class WP_HTML_Open_Elements {
 			) {
 				break;
 			}
-			$this->pop();
+			$popped_item = $this->pop();
+			if ( null !== $popped_item ) {
+				$popped[] = $popped_item;
+			}
 		}
+
+		return $popped;
 	}
 
 	/**
