@@ -280,15 +280,18 @@ class Tests_Abilities_API_WpRegisterCoreAbilities extends WP_UnitTestCase {
 
 	/**
 	 * Tests executing the environment info ability.
+	 *
 	 * @ticket 64146
+	 * @ticket 65232
 	 */
 	public function test_core_get_environment_info_executes(): void {
 		// Requires manage_options.
 		$admin_id = self::factory()->user->create( array( 'role' => 'administrator' ) );
 		wp_set_current_user( $admin_id );
 
-		$ability      = wp_get_ability( 'core/get-environment-info' );
-		$environment  = wp_get_environment_type();
+		$ability     = wp_get_ability( 'core/get-environment-info' );
+		$environment = wp_get_environment_type();
+
 		$ability_data = $ability->execute();
 
 		$this->assertIsArray( $ability_data );
@@ -296,6 +299,7 @@ class Tests_Abilities_API_WpRegisterCoreAbilities extends WP_UnitTestCase {
 		$this->assertArrayHasKey( 'php_version', $ability_data );
 		$this->assertArrayHasKey( 'db_server_info', $ability_data );
 		$this->assertArrayHasKey( 'wp_version', $ability_data );
+		$this->assertArrayHasKey( 'site_health', $ability_data );
 		$this->assertSame( $environment, $ability_data['environment'] );
 	}
 
@@ -319,7 +323,7 @@ class Tests_Abilities_API_WpRegisterCoreAbilities extends WP_UnitTestCase {
 		$this->assertArrayHasKey( 'fields', $input_schema['properties'] );
 		$this->assertSame( 'array', $input_schema['properties']['fields']['type'] );
 
-		$expected_fields = array( 'environment', 'php_version', 'db_server_info', 'wp_version' );
+		$expected_fields = array( 'environment', 'php_version', 'db_server_info', 'wp_version', 'site_health' );
 
 		$this->assertSame( $expected_fields, $input_schema['properties']['fields']['items']['enum'] );
 		$this->assertSame( $expected_fields, array_keys( $output_schema['properties'] ) );
@@ -374,6 +378,219 @@ class Tests_Abilities_API_WpRegisterCoreAbilities extends WP_UnitTestCase {
 
 		$this->assertWPError( $result );
 		$this->assertSame( 'ability_invalid_input', $result->get_error_code() );
+	}
+
+	/**
+	 * Tests that the `fields` input limits `core/get-environment-info` output.
+	 *
+	 * @ticket 65232
+	 */
+	public function test_core_get_environment_info_fields_filtering(): void {
+		$admin_id = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $admin_id );
+
+		$ability       = wp_get_ability( 'core/get-environment-info' );
+		$filtered_data = $ability->execute( array( 'fields' => array( 'php_version', 'site_health' ) ) );
+
+		$this->assertCount( 2, $filtered_data );
+		$this->assertArrayHasKey( 'php_version', $filtered_data );
+		$this->assertArrayHasKey( 'site_health', $filtered_data );
+		$this->assertArrayNotHasKey( 'environment', $filtered_data );
+		$this->assertArrayNotHasKey( 'db_server_info', $filtered_data );
+		$this->assertArrayNotHasKey( 'wp_version', $filtered_data );
+	}
+
+	/**
+	 * Tests `site_health` in `core/get-environment-info` when no Site Health cache exists.
+	 *
+	 * @ticket 65232
+	 */
+	public function test_core_get_environment_info_site_health_without_cache(): void {
+		$admin_id = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $admin_id );
+
+		delete_transient( 'health-check-site-status-result' );
+
+		$ability     = wp_get_ability( 'core/get-environment-info' );
+		$site_health = $ability->execute( array( 'fields' => array( 'site_health' ) ) )['site_health'];
+
+		$this->assertSame( 'unknown', $site_health['status'] );
+		$this->assertSameSetsWithIndex(
+			array(
+				'good'        => 0,
+				'recommended' => 0,
+				'critical'    => 0,
+			),
+			$site_health['counts']
+		);
+		$this->assertSame( array(), $site_health['issues'] );
+		$this->assertFalse( $site_health['truncated'] );
+		$this->assertSame( 0, $site_health['timestamp'] );
+	}
+
+	/**
+	 * Tests `site_health` in `core/get-environment-info` when cached Site Health results exist.
+	 *
+	 * @ticket 65232
+	 */
+	public function test_core_get_environment_info_site_health_from_cache(): void {
+		$admin_id = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $admin_id );
+
+		$cached_data = array(
+			'good'        => 8,
+			'recommended' => 1,
+			'critical'    => 1,
+			'issues'      => array(
+				array(
+					'test'        => 'wordpress_version',
+					'label'       => 'WordPress update available',
+					'status'      => 'recommended',
+					'description' => '<p>A new version of WordPress is available.</p>',
+				),
+				array(
+					'test'        => 'authorization_header',
+					'label'       => 'Authorization header missing',
+					'status'      => 'critical',
+					'description' => '<p>The authorization header is missing.</p>',
+				),
+			),
+			'timestamp'   => 1715714399,
+		);
+		set_transient( 'health-check-site-status-result', wp_json_encode( $cached_data ) );
+
+		$ability     = wp_get_ability( 'core/get-environment-info' );
+		$site_health = $ability->execute( array( 'fields' => array( 'site_health' ) ) )['site_health'];
+
+		$this->assertSame( 'critical', $site_health['status'] );
+		$this->assertSame( 8, $site_health['counts']['good'] );
+		$this->assertSame( 1, $site_health['counts']['recommended'] );
+		$this->assertSame( 1, $site_health['counts']['critical'] );
+		$this->assertSame( 1715714399, $site_health['timestamp'] );
+		$this->assertFalse( $site_health['truncated'] );
+		$this->assertSame(
+			array(
+				'test'           => 'wordpress_version',
+				'label'          => 'WordPress update available',
+				'severity'       => 'recommended',
+				'recommendation' => 'A new version of WordPress is available.',
+			),
+			$site_health['issues'][0]
+		);
+	}
+
+	/**
+	 * Tests that only actionable Site Health issues are exposed and capped.
+	 *
+	 * @ticket 65232
+	 */
+	public function test_core_get_environment_info_site_health_issues_are_actionable_and_truncated(): void {
+		$admin_id = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $admin_id );
+
+		$issues = array(
+			array(
+				'test'        => 'passing_test',
+				'label'       => 'Passing test',
+				'status'      => 'good',
+				'description' => 'This should not be exposed.',
+			),
+			array(
+				'test'        => 'unknown_status',
+				'label'       => 'Unknown status',
+				'status'      => 'invalid',
+				'description' => 'This should not be exposed.',
+			),
+		);
+
+		for ( $i = 0; $i < 11; $i++ ) {
+			$issues[] = array(
+				'test'        => 'test_' . $i,
+				'label'       => 'Issue ' . $i,
+				'status'      => 'recommended',
+				'description' => 'Description ' . $i,
+			);
+		}
+
+		set_transient(
+			'health-check-site-status-result',
+			wp_json_encode(
+				array(
+					'good'        => 1,
+					'recommended' => 11,
+					'critical'    => 0,
+					'issues'      => $issues,
+					'timestamp'   => 1715714399,
+				)
+			)
+		);
+
+		$ability     = wp_get_ability( 'core/get-environment-info' );
+		$site_health = $ability->execute( array( 'fields' => array( 'site_health' ) ) )['site_health'];
+
+		$this->assertTrue( $site_health['truncated'] );
+		$this->assertCount( 10, $site_health['issues'] );
+		$this->assertSame( 'test_0', $site_health['issues'][0]['test'] );
+		$this->assertSame( 'test_9', $site_health['issues'][9]['test'] );
+	}
+
+	/**
+	 * Tests that malformed cached Site Health data is treated as unknown.
+	 *
+	 * @ticket 65232
+	 */
+	public function test_core_get_environment_info_site_health_with_malformed_cache(): void {
+		$admin_id = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $admin_id );
+
+		set_transient( 'health-check-site-status-result', '{not-json' );
+
+		$ability     = wp_get_ability( 'core/get-environment-info' );
+		$site_health = $ability->execute( array( 'fields' => array( 'site_health' ) ) )['site_health'];
+
+		$this->assertSame( 'unknown', $site_health['status'] );
+		$this->assertSame( array(), $site_health['issues'] );
+	}
+
+	/**
+	 * Tests that the environment info ability reads cached Site Health data only.
+	 *
+	 * @ticket 65232
+	 */
+	public function test_core_get_environment_info_site_health_does_not_run_site_health_tests(): void {
+		$admin_id = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $admin_id );
+
+		$fail_on_test_discovery = function ( $tests ) {
+			$this->fail( 'core/get-environment-info must not run or discover Site Health tests.' );
+			return $tests;
+		};
+
+		add_filter( 'site_status_tests', $fail_on_test_discovery );
+
+		$ability     = wp_get_ability( 'core/get-environment-info' );
+		$site_health = $ability->execute( array( 'fields' => array( 'site_health' ) ) )['site_health'];
+
+		remove_filter( 'site_status_tests', $fail_on_test_discovery );
+
+		$this->assertIsArray( $site_health );
+	}
+
+	/**
+	 * Tests that the environment info ability documents the Site Health schema precisely.
+	 *
+	 * @ticket 65232
+	 */
+	public function test_core_get_environment_info_site_health_schema(): void {
+		$ability      = wp_get_ability( 'core/get-environment-info' );
+		$site_health  = $ability->get_output_schema()['properties']['site_health'];
+		$issue_schema = $site_health['properties']['issues']['items'];
+
+		$this->assertSame( array( 'unknown', 'good', 'recommended', 'critical' ), $site_health['properties']['status']['enum'] );
+		$this->assertFalse( $site_health['additionalProperties'] );
+		$this->assertFalse( $site_health['properties']['counts']['additionalProperties'] );
+		$this->assertSame( array( 'recommended', 'critical' ), $issue_schema['properties']['severity']['enum'] );
+		$this->assertFalse( $issue_schema['additionalProperties'] );
 	}
 
 	/**

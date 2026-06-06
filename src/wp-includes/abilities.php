@@ -288,6 +288,85 @@ function wp_register_core_abilities(): void {
 			'title'       => __( 'WordPress Version' ),
 			'description' => __( 'The WordPress core version running on this site.' ),
 		),
+		'site_health'    => array(
+			'type'                 => 'object',
+			'title'                => __( 'Site Health' ),
+			'description'          => __( 'A high-level overview of the site\'s health, populated from cached data. Can vary across calls as the cache refreshes.' ),
+			'properties'           => array(
+				'status'    => array(
+					'type'        => 'string',
+					'title'       => __( 'Status' ),
+					'description' => __( 'The overall health status of the site (e.g., good, recommended, critical, unknown).' ),
+					'enum'        => array( 'unknown', 'good', 'recommended', 'critical' ),
+				),
+				'counts'    => array(
+					'type'                 => 'object',
+					'title'                => __( 'Counts' ),
+					'description'          => __( 'The count of Site Health test results by severity.' ),
+					'properties'           => array(
+						'good'        => array(
+							'type'        => 'integer',
+							'title'       => __( 'Good' ),
+							'description' => __( 'Number of passing tests.' ),
+						),
+						'recommended' => array(
+							'type'        => 'integer',
+							'title'       => __( 'Recommended' ),
+							'description' => __( 'Number of recommended improvements.' ),
+						),
+						'critical'    => array(
+							'type'        => 'integer',
+							'title'       => __( 'Critical' ),
+							'description' => __( 'Number of critical issues.' ),
+						),
+					),
+					'additionalProperties' => false,
+				),
+				'issues'    => array(
+					'type'        => 'array',
+					'title'       => __( 'Issues' ),
+					'description' => __( 'Actionable issues, capped at 10 items.' ),
+					'items'       => array(
+						'type'                 => 'object',
+						'properties'           => array(
+							'test'           => array(
+								'type'        => 'string',
+								'title'       => __( 'Test Identifier' ),
+								'description' => __( 'The machine-readable name of the Site Health test.' ),
+							),
+							'label'          => array(
+								'type'        => 'string',
+								'title'       => __( 'Label' ),
+								'description' => __( 'Short description of the issue.' ),
+							),
+							'severity'       => array(
+								'type'        => 'string',
+								'title'       => __( 'Severity' ),
+								'description' => __( 'Severity level (recommended, critical).' ),
+								'enum'        => array( 'recommended', 'critical' ),
+							),
+							'recommendation' => array(
+								'type'        => 'string',
+								'title'       => __( 'Recommendation' ),
+								'description' => __( 'Guidance or description for resolving the issue.' ),
+							),
+						),
+						'additionalProperties' => false,
+					),
+				),
+				'truncated' => array(
+					'type'        => 'boolean',
+					'title'       => __( 'Truncated' ),
+					'description' => __( 'Whether the list of issues has been truncated due to size limits.' ),
+				),
+				'timestamp' => array(
+					'type'        => 'integer',
+					'title'       => __( 'Timestamp' ),
+					'description' => __( 'The Unix timestamp of when the Site Health data was last collected, or 0 when no cached data exists.' ),
+				),
+			),
+			'additionalProperties' => false,
+		),
 	);
 	$environment_info_fields     = array_keys( $environment_info_properties );
 
@@ -334,6 +413,7 @@ function wp_register_core_abilities(): void {
 					'php_version'    => phpversion(),
 					'db_server_info' => $db_server_info,
 					'wp_version'     => get_bloginfo( 'version' ),
+					'site_health'    => wp_get_abilities_api_site_health_summary_from_cache(),
 				);
 
 				return array_intersect_key( $all, array_flip( $requested_fields ) );
@@ -351,4 +431,89 @@ function wp_register_core_abilities(): void {
 			),
 		)
 	);
+}
+
+/**
+ * Builds the Site Health portion of `core/get-environment-info` from cached results only.
+ *
+ * @since 6.9.1
+ *
+ * @return array{
+ *     status: 'unknown'|'good'|'recommended'|'critical',
+ *     counts: array{good: int, recommended: int, critical: int},
+ *     issues: array<int, array{test: string, label: string, severity: string, recommendation: string}>,
+ *     truncated: bool,
+ *     timestamp: int
+ * }
+ */
+function wp_get_abilities_api_site_health_summary_from_cache(): array {
+	$site_health = array(
+		'status'    => 'unknown',
+		'counts'    => array(
+			'good'        => 0,
+			'recommended' => 0,
+			'critical'    => 0,
+		),
+		'issues'    => array(),
+		'truncated' => false,
+		'timestamp' => 0,
+	);
+
+	$cached_health = get_transient( 'health-check-site-status-result' );
+
+	if ( false === $cached_health ) {
+		return $site_health;
+	}
+
+	$health_data = json_decode( $cached_health, true );
+	if ( ! is_array( $health_data ) ) {
+		return $site_health;
+	}
+
+	if ( isset( $health_data['good'], $health_data['recommended'], $health_data['critical'] ) ) {
+		$site_health['counts']['good']        = (int) $health_data['good'];
+		$site_health['counts']['recommended'] = (int) $health_data['recommended'];
+		$site_health['counts']['critical']    = (int) $health_data['critical'];
+
+		if ( $site_health['counts']['critical'] > 0 ) {
+			$site_health['status'] = 'critical';
+		} elseif ( $site_health['counts']['recommended'] > 0 ) {
+			$site_health['status'] = 'recommended';
+		} else {
+			$site_health['status'] = 'good';
+		}
+	}
+
+	if ( isset( $health_data['timestamp'] ) ) {
+		$site_health['timestamp'] = (int) $health_data['timestamp'];
+	}
+
+	if ( isset( $health_data['issues'] ) && is_array( $health_data['issues'] ) ) {
+		$issues_count = 0;
+		foreach ( $health_data['issues'] as $issue ) {
+			if ( ! is_array( $issue ) ) {
+				continue;
+			}
+
+			$status = isset( $issue['status'] ) ? (string) $issue['status'] : '';
+			if ( ! in_array( $status, array( 'recommended', 'critical' ), true ) ) {
+				continue;
+			}
+
+			if ( $issues_count >= 10 ) {
+				$site_health['truncated'] = true;
+				break;
+			}
+
+			$site_health['issues'][] = array(
+				'test'           => isset( $issue['test'] ) ? (string) $issue['test'] : '',
+				'label'          => isset( $issue['label'] ) ? wp_strip_all_tags( (string) $issue['label'] ) : '',
+				'severity'       => $status,
+				'recommendation' => isset( $issue['description'] ) ? wp_strip_all_tags( (string) $issue['description'] ) : '',
+			);
+			++$issues_count;
+		}
+	}
+
+	return $site_health;
 }
