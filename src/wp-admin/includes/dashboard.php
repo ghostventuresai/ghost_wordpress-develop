@@ -88,6 +88,15 @@ function wp_dashboard_setup() {
 		wp_add_dashboard_widget( 'dashboard_quick_press', $quick_draft_title, 'wp_dashboard_quick_press' );
 	}
 
+	// On This Day.
+	if ( current_user_can( 'edit_posts' ) ) {
+		if ( ! class_exists( 'WP_On_This_Day' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/class-wp-on-this-day.php';
+		}
+
+		WP_On_This_Day::register_widget();
+	}
+
 	// WordPress Events and News.
 	wp_add_dashboard_widget( 'dashboard_primary', __( 'WordPress Events and News' ), 'wp_dashboard_events_news' );
 
