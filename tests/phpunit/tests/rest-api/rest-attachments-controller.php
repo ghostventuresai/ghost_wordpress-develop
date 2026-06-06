@@ -9,53 +9,53 @@
  */
 class WP_Test_REST_Attachments_Controller extends WP_Test_REST_Post_Type_Controller_Testcase {
 
-	protected static $superadmin_id;
-	protected static $editor_id;
-	protected static $author_id;
-	protected static $contributor_id;
-	protected static $uploader_id;
-	protected static $rest_after_insert_attachment_count;
-	protected static $rest_insert_attachment_count;
+	protected static int $superadmin_id;
+	protected static int $editor_id;
+	protected static int $author_id;
+	protected static int $contributor_id;
+	protected static int $uploader_id;
+	protected static int $rest_after_insert_attachment_count;
+	protected static int $rest_insert_attachment_count;
 
 	/**
 	 * @var string The path to a test file.
 	 */
-	private static $test_file;
+	private static string $test_file;
 
 	/**
 	 * @var string The path to a second test file.
 	 */
-	private static $test_file2;
+	private static string $test_file2;
 
 	/**
 	 * @var string The path to the AVIF test image.
 	 */
-	private static $test_avif_file;
+	private static string $test_avif_file;
 
 	/**
 	 * @var string The path to the SVG test image.
 	 */
-	private static $test_svg_file;
+	private static string $test_svg_file;
 
 	/**
 	 * @var string The path to the test video.
 	 */
-	private static $test_video_file;
+	private static string $test_video_file;
 
 	/**
 	 * @var string The path to the test audio.
 	 */
-	private static $test_audio_file;
+	private static string $test_audio_file;
 
 	/**
 	 * @var string The path to the test RTF file.
 	 */
-	private static $test_rtf_file;
+	private static string $test_rtf_file;
 
 	/**
-	 * @var array The recorded posts query clauses.
+	 * @var string[] The recorded posts query clauses.
 	 */
-	protected $posts_clauses;
+	protected array $posts_clauses;
 
 	public static function wpSetUpBeforeClass( WP_UnitTest_Factory $factory ) {
 		self::$superadmin_id  = $factory->user->create(
@@ -3349,6 +3349,87 @@ class WP_Test_REST_Attachments_Controller extends WP_Test_REST_Post_Type_Control
 		$param_name = 'image_size';
 		$this->assertArrayHasKey( $param_name, $args, 'Route should have image_size arg.' );
 		$this->assertContains( 'scaled', $args[ $param_name ]['enum'], 'image_size enum should include scaled.' );
+	}
+
+	/**
+	 * Tests that the sideload endpoint includes 'original-heic' in the image_size enum.
+	 *
+	 * @ticket 64915
+	 */
+	public function test_sideload_route_includes_original_heic_enum(): void {
+		$this->enable_client_side_media_processing();
+
+		$routes   = rest_get_server()->get_routes();
+		$endpoint = $routes['/wp/v2/media/(?P<id>[\d]+)/sideload'][0];
+		$args     = $endpoint['args'];
+
+		$this->assertArrayHasKey( 'image_size', $args, 'Route should have image_size arg.' );
+		$this->assertContains( 'original-heic', $args['image_size']['enum'], 'image_size enum should include original-heic.' );
+	}
+
+	/**
+	 * Tests that the sideload endpoint does not expose a generate_sub_sizes arg.
+	 *
+	 * sideload_item() never reads the parameter, so advertising it on the route
+	 * would silently mislead clients into expecting server-side sub-size
+	 * generation. The arg only does real work on create_item() (POST /wp/v2/media).
+	 *
+	 * @ticket 64915
+	 */
+	public function test_sideload_route_excludes_generate_sub_sizes_arg(): void {
+		$this->enable_client_side_media_processing();
+
+		$routes   = rest_get_server()->get_routes();
+		$endpoint = $routes['/wp/v2/media/(?P<id>[\d]+)/sideload'][0];
+		$args     = $endpoint['args'];
+		$this->assertIsArray( $args );
+
+		$this->assertArrayNotHasKey( 'generate_sub_sizes', $args, 'Sideload route should not advertise the unused generate_sub_sizes arg.' );
+	}
+
+	/**
+	 * Tests sideloading an 'original-heic' companion file alongside its JPEG
+	 * derivative. The HEIC filename is recorded under $metadata['source_image']
+	 * so it does not collide with 'original_image', which the scaled-sideload
+	 * flow owns.
+	 *
+	 * @ticket 64915
+	 * @requires function imagejpeg
+	 */
+	public function test_sideload_original_heic_writes_metadata_source_image(): void {
+		$this->enable_client_side_media_processing();
+
+		wp_set_current_user( self::$author_id );
+
+		// Create the JPEG attachment that the HEIC will be a companion to.
+		$request = new WP_REST_Request( 'POST', '/wp/v2/media' );
+		$request->set_header( 'Content-Type', 'image/jpeg' );
+		$request->set_header( 'Content-Disposition', 'attachment; filename=canola.jpg' );
+		$request->set_body( (string) file_get_contents( self::$test_file ) );
+		$response      = rest_get_server()->dispatch( $request );
+		$attachment_id = $response->get_data()['id'];
+		$this->assertIsInt( $attachment_id );
+
+		$this->assertSame( 201, $response->get_status() );
+
+		// Sideload the HEIC companion using the real HEIC fixture. `convert_format`
+		// is disabled so the default HEIC -> JPEG output mapping does not rename
+		// the file or append an alt-extension suffix.
+		$request = new WP_REST_Request( 'POST', "/wp/v2/media/{$attachment_id}/sideload" );
+		$request->set_header( 'Content-Type', 'image/heic' );
+		$request->set_header( 'Content-Disposition', 'attachment; filename=canola.heic' );
+		$request->set_param( 'image_size', 'original-heic' );
+		$request->set_param( 'convert_format', false );
+		$request->set_body( (string) file_get_contents( DIR_TESTDATA . '/images/test-image.heic' ) );
+		$response = rest_get_server()->dispatch( $request );
+
+		$this->assertSame( 200, $response->get_status(), 'Sideloading original-heic should succeed.' );
+
+		$metadata = wp_get_attachment_metadata( $attachment_id );
+		$this->assertIsArray( $metadata );
+		$this->assertArrayHasKey( 'source_image', $metadata, "Metadata should contain 'source_image' for the HEIC companion." );
+		$this->assertMatchesRegularExpression( '/canola.*\.heic$/', $metadata['source_image'], "Metadata 'source_image' should reference the HEIC filename." );
+		$this->assertArrayNotHasKey( 'original_image', $metadata, "Metadata 'original_image' should be untouched by the HEIC sideload." );
 	}
 
 	/**
